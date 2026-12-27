@@ -6,7 +6,7 @@ using System.Threading;
 namespace PixelDesk
 {
     /// <summary>
-    /// Lets the dock take the Windows taskbar's place. Auto-hide gives its space to other windows, and then the taskbar itself is hidden.
+    /// Hides the Windows taskbar if the user wants that. Auto-hide gives its space to other windows, and then the taskbar itself is hidden.
     /// Windows does not bring it back by itself, so a second copy of this program waits, and does that if this one stops for any reason.
     /// </summary>
     sealed class Taskbar
@@ -21,28 +21,28 @@ namespace PixelDesk
         [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
         [DllImport("kernel32.dll")] static extern int WaitForSingleObject(IntPtr h, int ms);
 
-        static readonly string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "taskbar.txt"); // exists while the dock replaces the taskbar, and says how it was before
+        static readonly string file = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "taskbar.txt"); // exists while the taskbar should stay hidden, and says how it was before
         readonly Action<string> record;
         readonly Ticker again; // Windows applies auto-hide a moment later, and shows the taskbar once more when it does
         bool guarded;
 
-        public bool Replaced { get; private set; }
+        public bool Hidden { get; private set; }
 
         public Taskbar(Action<string> record)
         {
             this.record = record;
-            again = new Ticker(delegate { again.Stop(); if (Replaced) Native.ShowWindow(Window, HideIt); });
-            Replaced = File.Exists(file);
-            if (Replaced) TakeAway();
+            again = new Ticker(delegate { again.Stop(); if (Hidden) Native.ShowWindow(Window, HideIt); });
+            Hidden = File.Exists(file);
+            if (Hidden) TakeAway();
         }
 
         public void Toggle()
         {
             try
             {
-                if (Replaced) { GiveBack(); File.Delete(file); Replaced = false; return; }
+                if (Hidden) { GiveBack(); File.Delete(file); Hidden = false; return; }
                 File.WriteAllText(file, AutoHides ? "hidden" : "shown");
-                Replaced = true;
+                Hidden = true;
                 TakeAway();
             }
             catch (UnauthorizedAccessException) { record("taskbar choice not saved: no write access"); }
@@ -73,17 +73,10 @@ namespace PixelDesk
             if (File.ReadAllText(file).Trim() != "hidden") AutoHides = false;
         }
 
-        /// <summary>Shows the real taskbar with one of its parts open. It is hidden again once the user goes elsewhere.</summary>
-        public void Peek(char part)
-        {
-            Native.ShowWindow(Window, ShowIt);
-            Native.PressWindowsKey(part);
-        }
-
-        /// <summary>Hides the taskbar again after a peek, or after Explorer restarted.</summary>
+        /// <summary>Hides the taskbar again after Windows showed it, for example when Explorer restarted.</summary>
         public void KeepHidden()
         {
-            if (!Replaced || !Native.IsWindowVisible(Window) || InUse()) return;
+            if (!Hidden || !Native.IsWindowVisible(Window) || InUse()) return;
             AutoHides = true;
             Native.ShowWindow(Window, HideIt);
         }

@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace PixelDesk
 {
-    struct Hit { public Rect Area; public Action Click, Menu; }
+    struct Hit { public Rect Area; public Action Click; }
 
-    /// <summary>The picture of a floating panel, and what can be clicked on it. The bar and the dock are both panels.</summary>
+    /// <summary>The picture of a floating panel, and what can be clicked on it: the bar, or a menu.</summary>
     abstract class PanelView
     {
         public const int Clear = 0xFF00FF; // the window makes this colour see-through
@@ -34,6 +34,6 @@ namespace PixelDesk
             Sheet.Box(x + 2, y + 1, w - 4, h - 2, Back); Sheet.Box(x + 1, y + 2, w - 2, h - 4, Back);
         }
 
-        protected void Click(int x, int y, int w, int h, Action click, Action menu = null) { Hits.Add(new Hit { Area = Rect.At(x, y, w, h), Click = click, Menu = menu }); }
+        protected void Click(int x, int y, int w, int h, Action click) { Hits.Add(new Hit { Area = Rect.At(x, y, w, h), Click = click }); }
     }
 }

@@ -15,7 +15,7 @@ namespace PixelDesk
 
         public DesktopBar(TodoList todo, Action<string> record) : this(new BarView(), todo, record) { }
 
-        DesktopBar(BarView view, TodoList todo, Action<string> record) : base("PixelDesk bar", view, false, 0)
+        DesktopBar(BarView view, TodoList todo, Action<string> record) : base("PixelDesk bar", view)
         {
             this.view = view;
             state = new BarState { Todo = todo };

@@ -110,19 +110,6 @@ namespace PixelDesk
 
         public static void PressEscape() { keybd_event(27, 0, 0, IntPtr.Zero); keybd_event(27, 0, 2, IntPtr.Zero); }
 
-        /// <summary>Presses the Windows key together with another key, or alone.</summary>
-        public static void PressWindowsKey(char with = '\0')
-        {
-            const byte windowsKey = 0x5B;
-            keybd_event(windowsKey, 0, 0, IntPtr.Zero);
-            if (with != '\0')
-            {
-                keybd_event((byte)with, 0, 0, IntPtr.Zero);
-                keybd_event((byte)with, 0, 2, IntPtr.Zero);
-            }
-            keybd_event(windowsKey, 0, 2, IntPtr.Zero);
-        }
-
         [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
         [DllImport("user32.dll")] static extern bool TrackMouseEvent(ref MouseTrack t);
 
@@ -134,9 +121,6 @@ namespace PixelDesk
             TrackMouseEvent(ref t);
         }
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how);
-        [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, int with, int key);
-        [DllImport("user32.dll")] public static extern IntPtr SetCapture(IntPtr h);
-        [DllImport("user32.dll")] public static extern bool ReleaseCapture();
         [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr h);
         [DllImport("pdh.dll")] public static extern int PdhOpenQuery(IntPtr source, IntPtr user, out IntPtr query);
         [DllImport("pdh.dll", CharSet = CharSet.Unicode)] public static extern int PdhAddEnglishCounter(IntPtr query, string path, IntPtr user, out IntPtr counter);
@@ -197,18 +181,6 @@ namespace PixelDesk
             if (!CreateProcess(program, new StringBuilder("\"" + program + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref info, out s)) return 0;
             CloseHandle(s.Process); CloseHandle(s.Thread);
             return s.ThreadId;
-        }
-
-        /// <summary>Starts a program without its text window. Returns its process number, or 0.</summary>
-        public static int RunHidden(string program, string args)
-        {
-            const int NoWindow = 0x8000000;
-            var info = new StartInfo();
-            info.Size = Marshal.SizeOf(info);
-            Started s;
-            if (!CreateProcess(program, new StringBuilder("\"" + program + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, NoWindow, IntPtr.Zero, null, ref info, out s)) return 0;
-            CloseHandle(s.Process); CloseHandle(s.Thread);
-            return s.ProcessId;
         }
 
         /// <summary>Like Run, but Windows treats the new program as started by the owner of the given window, so it is not closed together with this one.</summary>

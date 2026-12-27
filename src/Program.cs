@@ -20,7 +20,7 @@ namespace PixelDesk
         [STAThread]
         static void Main(string[] args)
         {
-            if (Taskbar.Guard(args) || AppList.Helper(args) || TrayReader.Helper(args) || FileFinder.Helper(args) || LockPicture.Helper(args, delegate { return DesktopApp.Saved(scenes); })) return;
+            if (Taskbar.Guard(args) || LockPicture.Helper(args, delegate { return DesktopApp.Saved(scenes); })) return;
             if (args.Length == 2 && args[0] == "--render") { Render(args[1]); return; }
             string log = args.Length == 2 && args[0] == "--log" ? Path.GetFullPath(args[1]) : null;
             bool first;

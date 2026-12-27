@@ -79,7 +79,7 @@ namespace PixelDesk
             Close(false);
             rows = list;
             Native.GetCursorPos(out at);
-            Toggle(-1);
+            Open();
         }
 
         protected override PanelView Begin()
@@ -126,11 +126,10 @@ namespace PixelDesk
 
         protected override void MouseAt(int x, int y) { Choose(view.RowAt(x, y)); }
 
-        protected override bool Clicked(int x, int y)
+        protected override void Clicked(int x, int y)
         {
             int row = view.RowAt(x, y);
             if (row >= 0) Run(row);
-            return true;
         }
 
         protected override bool Handled(int msg, IntPtr w, IntPtr l, ref IntPtr result)
