@@ -46,7 +46,15 @@ Your scene is saved in `scene.txt` and your to-dos in `todo.txt`, beside the pro
 | While frozen | Each check doubles the wait before the next: 1, 2, 4, 8, 16, 32, then 60 seconds |
 | Locked or screen off | No checks until Windows reports a change |
 
-The bar redraws when the song or battery changes, when you click it, and once a minute.
+## When the bar shows
+
+| On the main screen | The bar |
+|---|---|
+| Empty desktop | Always shown |
+| Normal windows open | Hidden. Touch the top edge of the screen, in the middle, to open it over your windows. It hides about half a second after the cursor leaves, or when you click its three dots. It stays while the to-do list is open |
+| A maximized or fullscreen window | Off |
+
+While shown, it redraws when the song or battery changes, when you click it, and once a minute. While hidden, it draws nothing.
 
 ## Code
 
@@ -58,6 +66,7 @@ The bar redraws when the song or battery changes, when you click it, and once a 
 | `DesktopView.cs`, `LoadMeter.cs`, `SystemSignals.cs`, `RefreshSignal.cs` | What the rule looks at |
 | `WallpaperWindow.cs` | The window under the desktop icons |
 | `DesktopBar.cs`, `BarView.cs`, `Sheet.cs` | The bar: its window, its layout, and the small picture it is drawn on |
+| `WindowWatch.cs` | Tells the bar when other windows open, close or change size |
 | `MediaLink.cs`, `TodoList.cs` | Song and buttons through Windows; the to-do file |
 | `Window.cs`, `TrayIcon.cs`, `Native.cs` | Plain Windows windows, timers, tray menu and system calls. Windows Forms did the same but cost about 12 MB |
 | `Canvas.cs`, `Scene.cs`, `Kit.cs` | Drawing tools, 480 x 270 pixels, and pieces that scenes share |

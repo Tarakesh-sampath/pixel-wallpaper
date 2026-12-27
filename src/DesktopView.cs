@@ -2,11 +2,13 @@ using System;
 
 namespace PixelDesk
 {
+    enum ScreenUse { Empty, Windowed, Filled }
+
     /// <summary>Measures how much of the desktop other programs' windows cover, from 0 to 1.</summary>
     static class DesktopView
     {
         const int Cols = 64, Rows = 36;
-        const int ExStyle = -20, Transparent = 0x20, Layered = 0x80000, AlphaFlag = 2;
+        const int ExStyle = -20, Transparent = 0x20, ToolWindow = 0x80, SmallestWindow = 60, Layered = 0x80000, AlphaFlag = 2;
         const int DwmFrameBounds = 9, DwmCloaked = 14;
         static readonly int ownPid = Native.GetCurrentProcessId();
 
@@ -22,6 +24,24 @@ namespace PixelDesk
             int hit = 0;
             foreach (bool c in cells) if (c) hit++;
             return (double)hit / cells.Length;
+        }
+
+        /// <summary>Filled: some window covers the whole main screen, with or without the taskbar. Windowed: only smaller windows are open.</summary>
+        public static ScreenUse Use()
+        {
+            Rect screen = Native.Screen, area = Native.WorkArea;
+            var use = ScreenUse.Empty;
+            Native.EnumWindows(delegate(IntPtr h, IntPtr arg)
+            {
+                Rect r;
+                if (!Counts(h) || (Native.GetWindowLong(h, ExStyle) & ToolWindow) != 0 || Native.ClassOf(h) == "Windows.UI.Core.CoreWindow" // Start menu and pop-ups
+                    || Native.DwmGetWindowAttribute(h, DwmFrameBounds, out r, 16) != 0) return true;
+                if (r.Left <= area.Left && r.Top <= area.Top && r.Right >= area.Right && r.Bottom >= area.Bottom) { use = ScreenUse.Filled; return false; }
+                int w = Math.Min(r.Right, screen.Right) - Math.Max(r.Left, screen.Left), tall = Math.Min(r.Bottom, screen.Bottom) - Math.Max(r.Top, screen.Top);
+                if (w >= SmallestWindow && tall >= SmallestWindow) use = ScreenUse.Windowed;
+                return true;
+            }, IntPtr.Zero);
+            return use;
         }
 
         /// <summary>Skips windows the user cannot see, click-through overlays, and the shell itself.</summary>

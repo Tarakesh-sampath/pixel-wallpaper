@@ -86,7 +86,7 @@ namespace PixelDesk
         {
             if (!window.Ensure(Native.Screen)) { frames.Stop(); State("waiting for desktop"); BackOff(); return; } // Explorer is restarting
             refresh.Attach();
-            bar.Ensure();
+            bar.Look();
             bool asleep = signals.Locked || signals.ScreenOff;
             string why = still ? "paused by hand" : signals.Locked ? "locked" : signals.ScreenOff ? "screen off"
                 : SystemSignals.EnergySaver ? "energy saver" : null;

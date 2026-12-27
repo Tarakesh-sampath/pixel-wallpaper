@@ -14,6 +14,8 @@ namespace PixelDesk
         /// <summary>0 to 100, or -1 without a battery.</summary>
         public int Battery = -1;
         public bool Charging, ListOpen, Typing;
+        /// <summary>Shows the three dots that hide the bar.</summary>
+        public bool CanHide;
         public string Draft = "";
         public TodoList Todo;
     }
@@ -31,13 +33,14 @@ namespace PixelDesk
         static readonly string[] note = { "...######", "...######", "...#....#", "...#....#", "...#....#", ".###..###", "####.####", ".##...##." };
         static readonly string[] tick = { ".......#", "......##", "#....##.", "##..##..", ".####...", "..##...." };
         static readonly string[] cross = { "#...#", ".#.#.", "..#..", ".#.#.", "#...#" };
+        static readonly string[] dots = { "##..##..##", "##..##..##" };
         static readonly string[] bolt = { "..##", ".##.", "####", ".##.", "##.." };
 
         public readonly Sheet Sheet = new Sheet(480, BarH + 3 + (TodoList.Most + 1) * RowH + 8);
         public readonly List<Hit> Hits = new List<Hit>();
         public int W, H;
 
-        public Action OnPrevious, OnToggle, OnNext, OnList, OnType;
+        public Action OnPrevious, OnToggle, OnNext, OnList, OnType, OnHide;
         public Action<TodoItem> OnFlip, OnRemove;
 
         public void Draw(BarState s)
@@ -51,7 +54,8 @@ namespace PixelDesk
             int music = s.Song == null ? 0 : MediaLink.CoverSide + 6 + songW + 6 + 3 * 15 + Pad;
             int battery = s.Battery < 0 ? 0 : Pad + 17 + 4 + chargeW + Pad;
             int todo = Pad + 9 + 4 + openW;
-            int bar = Pad + music + (music > 0 ? Pad : 0) + timeW + 6 + dateW + Pad + battery + todo + Pad;
+            int hide = s.CanHide ? Pad + 10 + Pad : 0;
+            int bar = Pad + music + (music > 0 ? Pad : 0) + timeW + 6 + dateW + Pad + battery + todo + Pad + hide;
             W = s.ListOpen ? Math.Max(bar, ListW) : bar;
             int rows = s.Todo.Items.Count + (s.Todo.Items.Count < TodoList.Most ? 1 : 0);
             H = s.ListOpen ? BarH + 3 + rows * RowH + 8 : BarH;
@@ -71,6 +75,8 @@ namespace PixelDesk
             Sheet.Icon(x + Pad, 9, tick, s.Todo.Open > 0 ? Accent : Dim);
             Sheet.Text(open, x + Pad + 13, 0, openW + 1, BarH - 1, Light);
             Click(x, 0, todo + Pad, BarH, OnList);
+            x += todo + Pad;
+            if (hide > 0) { Divide(x); Sheet.Icon(x + Pad, 11, dots, Light); Click(x, 0, hide, BarH, OnHide); }
             if (s.ListOpen) List(s, rows);
         }
 
