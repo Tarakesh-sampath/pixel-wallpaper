@@ -1,0 +1,226 @@
+using System;
+
+namespace PixelDesk
+{
+    /// <summary>A harbour at night: moonlit water, bobbing boats, and lamp reflections.</summary>
+    sealed class NightHarbour : Scene
+    {
+        const int Water = 152, MoonX = 128, MoonY = 48;
+        const byte Sky = 1, Shore = 4, Sea = 5, Boats = 8, Pier = 12;
+        static readonly int[] sky = { 0x0B1030, 0x101A42, 0x182858, 0x243C70, 0x365688, 0x4E759C };
+        static readonly int[] stone = { 0x10142C, 0x1C2340, 0x2C3654, 0x46536E, 0x6C7C92 };
+        static readonly int[] walls = { 0x3A4468, 0x4B3F62, 0x34506A, 0x5A4A5E, 0x2E3F62 };
+        static readonly int[] roofs = { 0x2A2146, 0x3B2440, 0x1E2C4C, 0x402B3C };
+        static readonly int[] lamps = { 238, 306, 374, 442 };
+        static readonly CloudStrip clouds = new CloudStrip(60, 84, 0.46, 31);
+
+        public override string Name { get { return "Night harbour"; } }
+
+        public override void DrawStill(Canvas c)
+        {
+            c.Layer = Sky;
+            for (int y = 0; y < Canvas.H; y++) for (int x = 0; x < Canvas.W; x++) c.Set(x, y, Canvas.Tone(sky, Math.Pow(y / 152.0, 1.3), x, y));
+            for (int i = 0; i < 170; i++)
+            {
+                int x = (int)(Canvas.Hash(i, 71) * Canvas.W), y = (int)(Canvas.Hash(i, 72) * 118);
+                c.Blend(x, y, 0xC8DCFF, (0.2 + 0.5 * Canvas.Hash(i, 73)) * (1 - y / 130.0));
+            }
+            c.Glow(MoonX, MoonY, 62, 0x6C94C8, 0.42);
+            c.Disc(MoonX, MoonY, 16, 0xE8EED8);
+            for (int y = -16; y <= 16; y++)
+                for (int x = -16; x <= 16; x++)
+                    if (x * x + y * y <= 250 && Canvas.Rough(x * 0.13 + 4, y * 0.13 + 9) + (x + y) * 0.002 > 0.56) c.Set(MoonX + x, MoonY + y, 0xC4CEC8);
+
+            c.Layer = 2;
+            Hills(c, 128, 70, 30, 0x2C4570, 5);
+            Hills(c, 142, 46, 24, 0x1C2F56, 9);
+            for (int i = 0; i < 26; i++) c.Set((int)(Canvas.Hash(i, 81) * 210), 140 + (int)(Canvas.Hash(i, 82) * 9), Canvas.Hash(i, 83) > 0.3 ? 0xFFC66E : 0xFFE9B0);
+
+            c.Layer = Shore;
+            Houses(c);
+            for (int x = 206; x < Canvas.W; x++)
+                for (int y = 145; y < Water + 3; y++)
+                    c.Set(x, y, Canvas.Tone(stone, y == 145 ? 0.85 : 0.5 - (y - 145) * 0.05 - ((x + y / 3 % 2 * 5) % 10 == 0 || y % 3 == 0 ? 0.16 : 0), x, y));
+            foreach (int x in lamps) Lamp(c, x, 145, 17);
+
+            c.Layer = Sea; // the water itself is redrawn every frame; this marks where it is
+            for (int y = Water; y < Canvas.H; y++) for (int x = 0; x < (y < Water + 3 ? 206 : Canvas.W); x++) c.Set(x, y, 0x16284C);
+            c.Layer = Pier;
+            DrawPier(c);
+        }
+
+        static void Hills(Canvas c, int baseY, double size, double height, int rgb, int seed)
+        {
+            for (int x = 0; x < Canvas.W; x++)
+            {
+                double top = baseY - Canvas.Rough(x / size + seed, seed) * height;
+                for (int y = (int)top; y < Water; y++) c.Set(x, y, y == (int)top && x > MoonX - 60 && x < MoonX + 150 ? Canvas.Mix(rgb, 0x86A8CC, 0.35) : rgb);
+            }
+        }
+
+        static void Houses(Canvas c)
+        {
+            int x = 214;
+            for (int k = 0; x < Canvas.W; k++)
+            {
+                int w = 22 + (int)(Canvas.Hash(k, 91) * 16), h = 26 + (int)(Canvas.Hash(k, 92) * 26), top = 145 - h;
+                int wall = walls[k % walls.Length], roof = roofs[(k * 3 + 1) % roofs.Length], peak = w / 2;
+                for (int i = 0; i < w; i++)
+                {
+                    int rise = Math.Min(i, w - 1 - i);
+                    for (int y = top - rise * 3 / 4; y < top; y++) c.Set(x + i, y, i < peak ? (y % 3 == 0 ? roof : Canvas.Mix(roof, 0x7A9AC4, 0.3)) : y % 3 == 0 ? Canvas.Mix(roof, 0, 0.35) : roof);
+                    for (int y = top; y < 145; y++) c.Set(x + i, y, i < 2 ? Canvas.Mix(wall, 0x9AB8D8, 0.4) : i > w - 4 ? Canvas.Mix(wall, 0x080C20, 0.45) : (y - top) % 6 == 5 ? Canvas.Mix(wall, 0x080C20, 0.18) : wall);
+                }
+                c.Box(x + w - 8, top - peak / 2 - 7, 4, 9, 0x241C38);
+                for (int y = top + 4; y < 134; y += 11)
+                    for (int i = 5; i < w - 7; i += 8)
+                    {
+                        bool lit = Canvas.Hash(k * 50 + i, y) > 0.42;
+                        c.Box(x + i - 1, y - 1, 6, 7, 0x1A1A34);
+                        c.Box(x + i, y, 4, 5, lit ? (Canvas.Hash(k + i, y) > 0.5 ? 0xFFC865 : 0xF2A04E) : 0x243356);
+                        c.Box(x + i + 2, y, 1, 5, 0x1A1A34); c.Box(x + i, y + 2, 4, 1, 0x1A1A34);
+                    }
+                c.Box(x + w / 2 - 2, 137, 5, 8, 0x1C1630); c.Box(x + w / 2 - 1, 138, 3, 2, 0xE8A050);
+                x += w + (Canvas.Hash(k, 94) > 0.7 ? 5 : 0);
+            }
+        }
+
+        static void Lamp(Canvas c, int x, int foot, int height)
+        {
+            c.Box(x, foot - height, 1, height, 0x0E1226); c.Box(x - 1, foot - 2, 3, 2, 0x0E1226);
+            c.Box(x - 1, foot - height - 4, 3, 4, 0xFFE2A0); c.Box(x - 2, foot - height - 5, 5, 1, 0x0E1226);
+        }
+
+        static void DrawPier(Canvas c)
+        {
+            foreach (int x in new[] { 10, 52, 94, 134 })
+                for (int y = 232; y < 262 - x / 14; y++) { c.Box(x, y, 5, 1, 0x1C1A30); c.Set(x, y, 0x3A3A58); if (y > 246) c.Set(x + 2, y, 0x243A44); }
+            for (int x = 0; x < 146; x++)
+                for (int y = 224; y < 233; y++)
+                {
+                    int rgb = y == 224 ? 0x7C7A92 : y < 228 ? 0x4A4662 : 0x2A2640;
+                    c.Set(x, y, x % 9 == 0 && y < 228 ? 0x2A2640 : rgb);
+                }
+            Lamp(c, 118, 224, 34);
+            Crate(c, 12, 224, 17); Crate(c, 31, 224, 13); Crate(c, 17, 207, 12);
+            for (int y = 0; y < 8; y++) c.Box(138, 217 + y, 4, 1, y < 2 ? 0x6A6A86 : 0x2C2A44); // mooring post
+            for (int i = -6; i <= 6; i++) for (int j = 0; j < 4; j++) if (i * i / 9 + j * j / 4 <= 3) c.Set(80 + i, 223 - j, (i + j) % 2 == 0 ? 0xA88C6C : 0x6E5A50); // rope
+            Cat(c, 58, 223);
+        }
+
+        static void Crate(Canvas c, int x, int foot, int s)
+        {
+            c.Box(x, foot - s, s, s, 0x54445A);
+            for (int i = 0; i < s; i++) { c.Set(x + i, foot - s, 0x8A7480); c.Set(x + i, foot - 1, 0x2C2238); c.Set(x, foot - 1 - i, 0x8A7480); c.Set(x + s - 1, foot - 1 - i, 0x2C2238); c.Set(x + i, foot - 1 - i, 0x3A2E44); }
+        }
+
+        static void Cat(Canvas c, int x, int foot)
+        {
+            string[] cat = { "..#...#", "..#####", "..#####", "...####", "..####.", ".#####.", "######.", "######.", "######." };
+            for (int j = 0; j < cat.Length; j++) for (int i = 0; i < 7; i++) if (cat[j][i] == '#') c.Set(x + i, foot - 8 + j, i == 6 || j == 0 || i == 5 && j > 3 ? 0xC09068 : 0x4A3E56);
+        }
+
+        public override void DrawMoving(Canvas c, Canvas still, int t)
+        {
+            c.Layer = Sky;
+            for (int i = 0; i < 24; i++)
+            {
+                int x = (int)(Canvas.Hash(i, 71) * Canvas.W), y = (int)(Canvas.Hash(i, 72) * 118);
+                if ((x - MoonX) * (x - MoonX) + (y - MoonY) * (y - MoonY) > 300) c.Add(x, y, 0xD8E8FF, 0.4 + 0.4 * Math.Sin(t * 0.08 + i * 1.7));
+            }
+            clouds.Draw(c, 24, t * 0.07, 0x5A7CAA, 0x24386A, 0.55);
+            c.Layer = Shore;
+            foreach (int x in lamps) c.Glow(x, 126, 19, 0xFFB860, 0.42 + 0.03 * Math.Sin(t * 0.17 + x));
+            DrawSea(c, still, t);
+            c.Layer = Boats;
+            Sailboat(c, 196, 171, t);
+            FishingBoat(c, 306, 206, t);
+            Rowboat(c, 196, 238, t);
+            c.Layer = Pier;
+            c.Glow(118, 188, 34, 0xFFB860, 0.46 + 0.03 * Math.Sin(t * 0.21));
+        }
+
+        /// <summary>Each water pixel mirrors the shore, shifted sideways by waves, then darkened; moonlight sits on top.</summary>
+        static void DrawSea(Canvas c, Canvas still, int t)
+        {
+            c.Layer = Sea;
+            for (int y = Water; y < Canvas.H; y++)
+            {
+                double near = (y - Water) / 118.0;
+                int from = Math.Max(0, Water - 1 - (int)((y - Water) * 1.18));
+                double row = Math.Sin(y * 0.8 - t * 0.09) * (1 + near * 4), fade = 0.34 + near * 0.34;
+                double path = 9 + near * 44, down = y - Water, v = down * 0.62 - down * down * 0.0015; // waves get taller towards the viewer
+                var waveRow = new NoiseRow(v - t * 0.045);
+                for (int x = 0; x < Canvas.W; x++)
+                {
+                    if (!c.Shows(x, y)) continue;
+                    double wave = waveRow.At(x * 0.052 + t * 0.012);
+                    int sx = Math.Max(0, Math.Min(Canvas.W - 1, (int)(x + row + (wave - 0.5) * (5 + near * 14))));
+                    int rgb = Canvas.Mix(still.Get(sx, from), 0x0C1A3C, fade);
+                    if (wave > 0.7) rgb = Canvas.Mix(rgb, 0x5C86B4, 0.32);
+                    else if (wave < 0.24) rgb = Canvas.Mix(rgb, 0x060C24, 0.35);
+                    double moon = 1 - Math.Abs(x - MoonX - row) / path;
+                    if (moon > 0 && wave * 0.75 + moon * 0.36 > 0.62) rgb = Canvas.Mix(rgb, 0xDCE8E0, wave > 0.62 ? 0.85 : 0.42);
+                    foreach (int lamp in lamps)
+                    {
+                        double d = 1 - Math.Abs(x - lamp - row * 1.3) / (3 + near * 9);
+                        if (d > 0 && y < 232 && wave + d * 0.3 > 0.66) rgb = Canvas.Mix(rgb, 0xFFC070, 0.62 * (1 - near));
+                    }
+                    c.Put(y * Canvas.W + x, rgb);
+                }
+            }
+        }
+
+        /// <summary>Plots a boat pixel and its broken-up reflection below the waterline.</summary>
+        static void Plot(Canvas c, int x, int line, int dx, int up, int rgb, int t)
+        {
+            c.Set(x + dx, line - up, rgb);
+            int y = line + 1 + up * 2 / 3;
+            if ((y + t / 6) % 3 != 0) c.Blend(x + dx + (int)Math.Round(Math.Sin(y * 0.9 - t * 0.1) * (1 + up * 0.03)), y, Canvas.Mix(rgb, 0x0C1A3C, 0.35), 0.62);
+        }
+
+        static void Hull(Canvas c, int x, int line, int half, int height, int body, int stripe, int t)
+        {
+            for (int u = height; u >= 0; u--)
+            {
+                int l = half - (height - u) * 2 / 3, r = half - (height - u) / 2;
+                for (int i = -l; i <= r; i++) Plot(c, x, line, i, u, u == height ? 0xC8CCD4 : u == height - 2 ? stripe : i < -l + 3 ? Canvas.Mix(body, 0x9AB8D8, 0.4) : u < 2 ? Canvas.Mix(body, 0x060A1C, 0.5) : body, t);
+            }
+        }
+
+        static void FishingBoat(Canvas c, int x, int y, int t)
+        {
+            int line = y + (int)Math.Round(Math.Sin(t * 0.045) * 1.6);
+            Hull(c, x, line, 36, 11, 0x23405E, 0xC45A4C, t);
+            for (int u = 12; u < 27; u++) for (int i = -20; i < 0; i++) Plot(c, x, line, i, u, u == 26 || u == 25 ? 0x7A3C44 : i < -17 ? 0xB8C4D0 : 0x8494A8, t);
+            for (int u = 17; u < 23; u++) for (int i = -17; i < -2; i++) if ((i + 17) % 6 != 5) Plot(c, x, line, i, u, 0xFFD68A, t);
+            for (int u = 12; u < 52; u++) Plot(c, x, line, 9, u, 0x5A5264, t);
+            for (int i = 0; i < 24; i++) Plot(c, x, line, 9 + i, 50 - i * 38 / 24, 0x3C4058, t);
+            for (int i = 0; i < 26; i++) Plot(c, x, line, 9 - i, 50 - i * 23 / 26, 0x3C4058, t);
+            for (int i = 14; i < 28; i++) for (int u = 12; u < 16 - Math.Abs(i - 20) / 3; u++) Plot(c, x, line, i, u, (i + u) % 3 == 0 ? 0x4E7A70 : 0x2C4C54, t); // nets
+            Plot(c, x, line, 9, 52, 0xFFE2A0, t); Plot(c, x, line, 10, 52, 0xFFE2A0, t);
+            c.Glow(x + 9, line - 52, 14, 0xFFC070, 0.5);
+            c.Glow(x - 9, line - 20, 17, 0xFFB860, 0.3);
+        }
+
+        static void Sailboat(Canvas c, int x, int y, int t)
+        {
+            int line = y + (int)Math.Round(Math.Sin(t * 0.038 + 2));
+            Hull(c, x, line, 15, 5, 0x4A4664, 0x8494A8, t);
+            for (int u = 6; u < 42; u++)
+            {
+                Plot(c, x, line, 0, u, 0x3C4058, t);
+                for (int i = 1; i < (42 - u) * 13 / 36; i++) if (u > 8) Plot(c, x, line, i + 1, u, u % 9 == 0 ? 0x7A8CAC : 0x9CB0C8, t);
+                for (int i = 1; i < (38 - u) * 9 / 32; i++) if (u > 8) Plot(c, x, line, -i - 1, u, 0xBCCCDC, t);
+            }
+        }
+
+        static void Rowboat(Canvas c, int x, int y, int t)
+        {
+            int line = y + (int)Math.Round(Math.Sin(t * 0.055 + 4) * 1.3);
+            Hull(c, x, line, 21, 7, 0x5E3F48, 0xD8A868, t);
+            for (int i = -13; i < 14; i++) if (i % 9 < 3 && i % 9 > -3) Plot(c, x, line, i, 8, 0x8A6A5C, t);
+            for (int i = 0; i < 54; i++) c.Set(x - 22 - i * 35 / 54, line - 7 - i * 13 / 54 + (int)(Math.Sin(i * Math.PI / 54) * 7), 0x8A7A70); // rope to the pier
+        }
+    }
+}

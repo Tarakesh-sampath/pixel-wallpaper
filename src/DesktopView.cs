@@ -1,0 +1,57 @@
+using System;
+
+namespace PixelDesk
+{
+    /// <summary>Measures how much of the desktop other programs' windows cover, from 0 to 1.</summary>
+    static class DesktopView
+    {
+        const int Cols = 64, Rows = 36;
+        const int ExStyle = -20, Transparent = 0x20, Layered = 0x80000, AlphaFlag = 2;
+        const int DwmFrameBounds = 9, DwmCloaked = 14;
+        static readonly int ownPid = Native.GetCurrentProcessId();
+
+        public static double Covered(Rect area)
+        {
+            var cells = new bool[Cols * Rows];
+            Native.EnumWindows(delegate(IntPtr h, IntPtr arg)
+            {
+                Rect r;
+                if (Counts(h) && Native.DwmGetWindowAttribute(h, DwmFrameBounds, out r, 16) == 0) Mark(cells, area, r);
+                return true;
+            }, IntPtr.Zero);
+            int hit = 0;
+            foreach (bool c in cells) if (c) hit++;
+            return (double)hit / cells.Length;
+        }
+
+        /// <summary>Skips windows the user cannot see, click-through overlays, and the shell itself.</summary>
+        static bool Counts(IntPtr h)
+        {
+            if (!Native.IsWindowVisible(h) || Native.IsIconic(h)) return false;
+            int style = Native.GetWindowLong(h, ExStyle), cloaked, pid;
+            if ((style & Transparent) != 0) return false;
+            uint key, flags; byte alpha;
+            if ((style & Layered) != 0 && Native.GetLayeredWindowAttributes(h, out key, out alpha, out flags)
+                && (flags & AlphaFlag) != 0 && alpha == 0) return false;
+            if (Native.DwmGetWindowAttribute(h, DwmCloaked, out cloaked, 4) == 0 && cloaked != 0) return false;
+            Native.GetWindowThreadProcessId(h, out pid);
+            if (pid == ownPid) return false;
+            string cls = Native.ClassOf(h);
+            return cls != "Progman" && cls != "WorkerW" && cls != "Shell_TrayWnd" && cls != "Shell_SecondaryTrayWnd";
+        }
+
+        static void Mark(bool[] cells, Rect area, Rect r)
+        {
+            for (int y = 0; y < Rows; y++)
+            {
+                int py = area.Top + (2 * y + 1) * area.Height / (2 * Rows);
+                if (py < r.Top || py >= r.Bottom) continue;
+                for (int x = 0; x < Cols; x++)
+                {
+                    int px = area.Left + (2 * x + 1) * area.Width / (2 * Cols);
+                    if (px >= r.Left && px < r.Right) cells[y * Cols + x] = true;
+                }
+            }
+        }
+    }
+}

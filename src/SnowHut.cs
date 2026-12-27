@@ -1,0 +1,122 @@
+using System;
+
+namespace PixelDesk
+{
+    /// <summary>A log hut in the mountains at blue hour, with falling snow and chimney smoke.</summary>
+    sealed class SnowHut : Scene
+    {
+        const int HutX = 268, HutY = 214;
+        const byte Sky = 1, Peaks = 2, Forest = 4, Hill = 6, Front = 10;
+        static readonly int[] sky = { 0x1C2C5C, 0x2C4478, 0x486494, 0x7488B0, 0xA8A8C4, 0xE0BEC0 };
+        static readonly int[] snow = { 0x4A6494, 0x6884B0, 0x90A8CC, 0xBCCCE4, 0xE8F0F8 };
+
+        public override string Name { get { return "Snowy hut"; } }
+
+        static double HillTop(double x) { return 206 - 16 * Math.Exp(-Math.Pow((x - 90) / 90, 2)) + 5 * Math.Sin(x * 0.016) - 8 * Math.Exp(-Math.Pow((x - 440) / 60, 2)); }
+        static double FrontTop(double x) { return 250 - 18 * Math.Exp(-Math.Pow((x - 30) / 90, 2)) - 22 * Math.Exp(-Math.Pow((x - 470) / 90, 2)); }
+
+        public override void DrawStill(Canvas c)
+        {
+            c.Layer = Sky;
+            Kit.Sky(c, sky, 158, 1.1);
+            c.Layer = Peaks;
+            Peak(c, 372, 40, 1.05, 0); Peak(c, 120, 52, 1.2, 1); Peak(c, 236, 78, 1.35, 2); Peak(c, 474, 74, 1.2, 3); Peak(c, 12, 84, 1.4, 4);
+            c.Layer = 3;
+            for (int k = 0; k < 64; k++) Pine(c, k * 7.7 + Canvas.Hash(k, 1) * 5, 192 + (int)(Canvas.Hash(k, 2) * 6), 24 + (int)(Canvas.Hash(k, 3) * 18), 0x3C5888, 0x7C94BC);
+            c.Layer = Forest;
+            for (int k = 0; k < 24; k++) if (k < 9 || k > 15) Pine(c, k * 20.5 + Canvas.Hash(k, 4) * 9, 208, 44 + (int)(Canvas.Hash(k, 5) * 24), 0x1E3860, 0x90A8CC);
+            c.Layer = Hill;
+            Snow(c, HillTop, 1);
+            Hut(c);
+            for (int k = 0; k < 13; k++) { int x = 66 + k * 12, y = (int)HillTop(x) + 9; c.Box(x, y - 9, 3, 11, 0x4A3A50); c.Box(x, y - 11, 3, 2, 0xE8F0F8); if (k < 12) c.Line(x + 3, y - 5, x + 12, (int)HillTop(x + 12) + 4, 0x5C485C); }
+            Snowman(c, 214, 224);
+            for (int y = 216; y < 262; y++) { double w = 4 + (y - 214) * 0.24, mid = 284 - (y - 214) * 0.5 + Math.Sin(y * 0.09) * 7; for (int i = (int)-w; i <= w; i++) c.Blend((int)mid + i, y, 0x7C94BC, Math.Abs(i) > w - 2 ? 0.25 : (y + (int)(i * 0.5)) % 6 < 2 ? 0.75 : 0.45); } // trodden path
+            c.Layer = Front;
+            Snow(c, FrontTop, 2);
+            Pine(c, 28, 262, 128, 0x142848, 0xBCCCE4); Pine(c, 66, 268, 92, 0x142848, 0xBCCCE4); Pine(c, 446, 266, 140, 0x142848, 0xBCCCE4); Pine(c, 410, 270, 82, 0x142848, 0xBCCCE4);
+        }
+
+        static void Peak(Canvas c, int px, int py, double steep, int seed)
+        {
+            for (int y = py; y < 216; y++)
+            {
+                double half = (y - py) * steep;
+                for (int i = (int)-half - 8; i <= half + 8; i++)
+                {
+                    double rough = (Canvas.Rough((px + i) * 0.05 + seed * 9, y * 0.05) - 0.5) * 22;
+                    if (Math.Abs(i) > half + rough * 0.4) continue;
+                    double split = i + rough * 1.1 - (y - py) * 0.12, haze = Math.Max(0, (y - 120) / 90.0);
+                    bool rock = Canvas.Rough((px + i) * 0.09, y * 0.16 + seed) > 0.62 && y > py + 14;
+                    int rgb = split < 0 ? (rock ? 0x8C88AC : 0xF0D8DC) : rock ? 0x445C88 : 0x7890BC;
+                    c.Set(px + i, y, Canvas.Mix(rgb, 0x90A0C4, Canvas.Steps(Math.Min(1, haze), 5, px + i, y)));
+                }
+            }
+        }
+
+        static void Snow(Canvas c, Func<double, double> top, int seed)
+        {
+            for (int x = 0; x < Canvas.W; x++)
+            {
+                double edge = top(x), slope = top(x + 4) - top(x - 4);
+                for (int y = (int)edge; y < Canvas.H; y++) c.Set(x, y, Canvas.Tone(snow, 0.74 - slope * 0.045 - (y - edge) * 0.005 + (Canvas.Rough(x * 0.03 + seed * 4, y * 0.09) - 0.5) * 0.5 + (y - edge < 2 ? 0.2 : 0), x, y));
+            }
+        }
+
+        static void Pine(Canvas c, double x, int foot, int height, int dark, int frost)
+        {
+            for (int j = 0; j < height; j++)
+            {
+                double u = (double)j / height, tier = (u * (4 + height / 30)) % 1, reach = (1 - u) * height * 0.27 * (1 - tier * 0.55) + 0.6;
+                if (u < 0.07) { c.Box((int)x - 1, foot - j, 2, 1, 0x2C2438); continue; }
+                for (int i = (int)-reach; i <= reach; i++)
+                {
+                    double edge = Math.Abs(i) / (reach + 0.5);
+                    bool white = tier > 0.45 - edge * 0.2 && Canvas.Hash((int)x + i, j) > 0.3 && i < reach * 0.55;
+                    c.Set((int)x + i, foot - j, white ? frost : i > reach * 0.2 ? Canvas.Mix(dark, 0x0C1838, 0.35) : dark);
+                }
+            }
+        }
+
+        static void Hut(Canvas c)
+        {
+            c.Box(HutX + 46, HutY - 62, 9, 24, 0x6C5C70); c.Box(HutX + 46, HutY - 62, 3, 24, 0x9484A0); c.Box(HutX + 45, HutY - 65, 11, 3, 0xF0F4FA);
+            for (int j = 0; j < 27; j++) c.Box(HutX, HutY - j, 72, 1, j % 5 == 0 ? 0x2E2034 : j % 5 == 4 ? 0x9A6C5C : 0x6E4A4A);
+            for (int j = 0; j < 27; j += 5) { c.Box(HutX - 2, HutY - j - 3, 3, 3, 0xA8806C); c.Box(HutX + 71, HutY - j - 3, 3, 3, 0x5C4048); }
+            for (int j = 0; j < 23; j++) // snow on the roof, wood at the edge
+                for (int i = -7 + j / 2; i < 79 - j / 2; i++) c.Set(HutX + i, HutY - 27 - j, j < 2 ? 0x4A3444 : Canvas.Tone(snow, 0.86 - (i > 52 ? 0.25 : 0) - (Canvas.Noise(i * 0.12, j * 0.3) - 0.5) * 0.3, i, j));
+            for (int i = -5; i < 77; i += 4) for (int k = 0; k < 1 + Canvas.Hash(i, 9) * 5; k++) c.Set(HutX + i, HutY - 26 + k, 0xD8ECF8); // icicles
+            foreach (int w in new[] { 8, 50 }) { c.Box(HutX + w, HutY - 20, 15, 12, 0x2E2034); c.Box(HutX + w + 1, HutY - 19, 13, 10, 0xFFC860); c.Box(HutX + w + 1, HutY - 19, 13, 3, 0xFFE8A8); c.Box(HutX + w + 7, HutY - 19, 1, 10, 0x4A3040); c.Box(HutX + w + 1, HutY - 15, 13, 1, 0x4A3040); c.Box(HutX + w - 1, HutY - 8, 17, 2, 0xF0F4FA); }
+            c.Box(HutX + 29, HutY - 22, 15, 23, 0x2E2034); c.Box(HutX + 30, HutY - 21, 13, 22, 0x8C4844); c.Box(HutX + 36, HutY - 21, 1, 22, 0x5C3038); c.Set(HutX + 41, HutY - 10, 0xF0D070);
+            for (int k = 0; k < 14; k++) { double a = k * Math.PI / 7; c.Set((int)(HutX + 36.5 + Math.Cos(a) * 3.5), (int)(HutY - 15 + Math.Sin(a) * 3.5), k % 4 == 0 ? 0xE04848 : 0x3C7C58); } // wreath
+        }
+
+        static void Snowman(Canvas c, int x, int foot)
+        {
+            c.Disc(x, foot - 6, 7, 0xBCCCE4); c.Disc(x - 1, foot - 7, 5, 0xF0F4FA); c.Disc(x, foot - 17, 5, 0xBCCCE4); c.Disc(x - 1, foot - 18, 3, 0xF0F4FA);
+            c.Box(x - 5, foot - 13, 11, 2, 0xD04850); c.Box(x + 3, foot - 12, 2, 6, 0xB03848); c.Set(x - 2, foot - 19, 0x202438); c.Set(x + 1, foot - 19, 0x202438); c.Box(x, foot - 17, 3, 1, 0xF09040);
+            c.Box(x - 5, foot - 23, 10, 1, 0x282440); c.Box(x - 3, foot - 28, 6, 5, 0x282440); c.Line(x + 6, foot - 9, x + 13, foot - 15, 0x4A3444); c.Line(x - 6, foot - 9, x - 12, foot - 13, 0x4A3444);
+        }
+
+        public override void DrawMoving(Canvas c, Canvas still, int t)
+        {
+            c.Layer = Sky;
+            Kit.Stars(c, 60, 501, 80, t, 0.8);
+            c.Layer = Hill;
+            Kit.Smoke(c, HutX + 50, HutY - 68, t, 11, 0.62, 0.34, 0xB4B8D4, 0.85);
+            double glow = 0.42 + 0.05 * Math.Sin(t * 0.11);
+            foreach (int w in new[] { 15, 57 })
+            {
+                c.Glow(HutX + w, HutY - 14, 22, 0xFFA850, glow);
+                for (int j = 0; j < 22; j++) for (int i = -7 - j / 2; i <= 7 + j / 2; i++) c.Blend(HutX + w + i - j / 3, HutY + 2 + j, 0xFFC078, Canvas.Steps(1 - j / 22.0, 4, i + 40, j) * 0.6); // light on the snow
+            }
+            c.Layer = 255;
+            for (int k = 0; k < 260; k++)
+            {
+                int d = k % 3;
+                double fall = (Canvas.Hash(k, 71) * 290 + t * (0.45 + d * 0.38)) % 290, x = (Canvas.Hash(k, 72) * 500 + t * (0.12 + d * 0.1) + Math.Sin(t * 0.03 + k) * (3 + d * 2)) % 500 - 10;
+                c.Blend((int)x, (int)fall - 10, 0xF4F8FF, 0.45 + d * 0.22);
+                if (d == 2 && k % 2 == 0) { c.Blend((int)x + 1, (int)fall - 10, 0xF4F8FF, 0.7); c.Blend((int)x, (int)fall - 9, 0xF4F8FF, 0.7); c.Blend((int)x + 1, (int)fall - 9, 0xC8D8F0, 0.7); }
+            }
+        }
+    }
+}
