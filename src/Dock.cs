@@ -113,6 +113,7 @@ namespace PixelDesk
             if (version != DockApps.Version)
             {
                 version = DockApps.Version;
+                IconCache.Tidy();
                 pinned = DockApps.Pinned();
             }
             List<AppWindow> windows = DockApps.Windows();
@@ -124,6 +125,7 @@ namespace PixelDesk
                     int[] icon = DockApps.IconOf(w.Program);
                     if (icon != null) others.Add(new DockApp { Program = w.Program, Id = w.Id, Icon = icon, Running = true });
                 }
+            IconCache.Save();
             var look = new StringBuilder(version.ToString());
             foreach (DockApp a in pinned) look.Append(a.Running ? '1' : '0');
             if (taskbar.Replaced) foreach (DockApp a in others) look.Append('|').Append(a.Program).Append(a.Id);

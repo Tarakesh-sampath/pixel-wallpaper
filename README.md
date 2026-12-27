@@ -89,7 +89,7 @@ The arrow opens our own panel with the hidden tray icons; left and right clicks 
 | `EdgePanel.cs`, `EdgeStrip.cs` | How the bar and dock float, collapse and open; the invisible strip at the edge |
 | `DesktopBar.cs`, `Dock.cs` | The bar and the dock |
 | `PanelView.cs`, `BarView.cs`, `DockView.cs`, `Sheet.cs` | Their layouts, and the small pictures they are drawn on |
-| `DockApps.cs`, `PixelIcon.cs` | The pinned and open apps and their windows; icons to pixel art |
+| `DockApps.cs`, `PixelIcon.cs`, `IconCache.cs` | The pinned and open apps and their windows; icons to pixel art; the file that keeps the dock's icons (`dock.cache`), without those of removed apps |
 | `DesktopIcons.cs` | Changes the desktop shortcuts' icons, and undoes it |
 | `StartMenu.cs`, `StartView.cs`, `AppList.cs` | The Start menu, its layout, and the list of apps. A second copy of the program makes the icons and ends, so that Windows' icon code does not stay in memory |
 | `TrayPanel.cs`, `TrayView.cs`, `TrayReader.cs` | The hidden apps panel, its layout, and the second copy that reads and clicks the real icons |

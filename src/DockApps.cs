@@ -75,12 +75,14 @@ namespace PixelDesk
                 foreach (string file in Directory.GetFiles(from, "*.lnk", SearchOption.AllDirectories))
                 {
                     int place = Find(names, Encoding.Unicode.GetBytes(Path.GetFileName(file) + "\0"));
-                    int[] icon = place < 0 || list.Count == Most ? null : PixelIcon.Of(file, DockView.Icon);
+                    if (place < 0 || list.Count == Most) continue;
+                    string program = Target(file);
+                    int[] icon = IconCache.Of(file, program);
                     if (icon == null) continue;
                     int at = places.FindIndex(delegate(int p) { return p > place; });
                     if (at < 0) at = places.Count;
                     places.Insert(at, place);
-                    list.Insert(at, new DockApp { Shortcut = file, Program = Target(file), Id = IdOf(file), Icon = icon });
+                    list.Insert(at, new DockApp { Shortcut = file, Program = program, Id = IdOf(file), Icon = icon });
                 }
             }
             return list;
@@ -160,11 +162,11 @@ namespace PixelDesk
             return list;
         }
 
-        /// <summary>Made once per app, then kept.</summary>
+        /// <summary>Looked up once per app, then kept in memory.</summary>
         public static int[] IconOf(string program)
         {
             int[] icon;
-            if (!icons.TryGetValue(program, out icon)) icons[program] = icon = PixelIcon.Of(program, DockView.Icon);
+            if (!icons.TryGetValue(program, out icon)) icons[program] = icon = IconCache.Of(program, program);
             return icon;
         }
 
