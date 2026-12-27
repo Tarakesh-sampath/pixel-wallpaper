@@ -164,7 +164,12 @@ namespace PixelDesk
             State(run ? "animating" : "frozen: " + (why ?? (busy ? "busy" : "waiting for 10 quiet seconds")),
                 why != null ? "" : string.Format("covered {0:P0}, cpu {1:0}%, gpu {2}", covered, load.Cpu, load.GpuReadable ? load.Gpu.ToString("0") + "%" : "unreadable"));
             if (run || (why == null && !busy)) { wait = CheckMs; Next(CheckMs); return; }
-            if (Asleep || wait >= LongWaitMs) Native.K32EmptyWorkingSet((IntPtr)(-1)); // hand the memory to other programs
+            if (Asleep || wait >= LongWaitMs)
+            {
+                int parts = taskbar.Replaced ? WindowsParts.GiveBack() : 0;
+                if (parts > 0) Record("memory given back by " + parts + " parts of Windows");
+                Native.K32EmptyWorkingSet((IntPtr)(-1)); // hand the memory to other programs
+            }
             if (Asleep) { check.Stop(); Record("no checks until Windows reports a change"); }
             else BackOff();
         }

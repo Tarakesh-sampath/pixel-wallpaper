@@ -10,7 +10,7 @@ The wallpaper moves only when you can see the desktop and the PC is quiet. When 
 
 - **12 scenes:** tea hills, night harbour, city rooftop, monsoon street, temple tank, palm backwaters, desert camp, snowy hut, coral reef, space station, night train and developer desk.
 - **A desktop bar:** the song playing in Spotify, a browser or another player, with previous, play and next buttons; clock and date; battery; and a to-do list.
-- **A dock:** the apps pinned to your Windows taskbar, in the same order, with their own icons turned into pixel art. Click to open or switch, right-click for the app's windows and Close. A dot marks running apps.
+- **A dock:** the apps pinned to your Windows taskbar, in the same order, with their own icons turned into pixel art. Click to open or switch, right-click for the app's windows and Close. A dot marks running apps. Rest the cursor on an icon for a live picture of each of the app's windows; click one to switch, or its x to close it.
 - **It can replace the Windows taskbar:** then it also has Start, Search, Task View, your other open apps, tray icons, quick settings and notifications.
 - **A Start menu:** all your apps with pixel-art icons. Type to search, press Enter to open; Lock, Sleep, Sign out, Restart and Shut down at the bottom. It opens from the dock or with Ctrl+Alt+S. The Windows key still opens Windows' own Start.
 - **Search:** apps, and files and folders by name from the index that Windows keeps. The last line searches the web in your browser; nothing is sent unless you choose it.
@@ -73,7 +73,9 @@ While open, the bar redraws when the song or battery changes, when you click it,
 
 The Windows taskbar is hidden, not removed. A second, sleeping copy of PixelDesk brings it back if the program stops for any reason. If the taskbar is ever missing, start PixelDesk and exit it, or restart Windows Explorer from Task Manager.
 
-The arrow opens our own panel with the hidden tray icons; left and right clicks go to the real icons. Windows gives this list only while its own panel is shown, so that panel is shown outside the screen, by a second copy of the program that ends when ours closes. Icons set to always show on the Windows taskbar are not in the list. If Windows has no list yet, the arrow shows the real taskbar for a moment instead. Not included: badges and progress on icons, window previews, pinning from the dock, pinned Microsoft Store apps (they do appear while open), and taskbars on other screens.
+Windows' own Start, Search and quick settings keep running, asleep. While the wallpaper is frozen, PixelDesk makes them give back their memory (about 90 MB down to 3 MB on the test PC). Windows loads them again when they are used.
+
+The arrow opens our own panel with the hidden tray icons; left and right clicks go to the real icons. Windows gives this list only while its own panel is shown, so that panel is shown outside the screen, by a second copy of the program that ends when ours closes. Icons set to always show on the Windows taskbar are not in the list. If Windows has no list yet, the arrow shows the real taskbar for a moment instead. Not included: badges and progress on icons, pinning from the dock, pinned Microsoft Store apps (they do appear while open), and taskbars on other screens.
 
 ## Code
 
@@ -95,9 +97,11 @@ The arrow opens our own panel with the hidden tray icons; left and right clicks 
 | `QuickSettings.cs`, `QuickView.cs`, `Controls.cs` | Quick settings, its layout, and the sound, brightness, Wi-Fi and Bluetooth controls |
 | `NoticePanel.cs`, `NoticeView.cs`, `Notices.cs` | Notifications and calendar, their layout, and reading Windows' list |
 | `TaskPanel.cs`, `TaskView.cs` | Task View and its layout |
+| `Preview.cs`, `WindowCards.cs` | What appears when the cursor rests on the dock; the window cards and live pictures that it shares with Task View |
 | `PixelMenu.cs` | The right-click menus |
 | `Flyout.cs` | What these panels and menus share: opening, taking the keyboard, and closing |
 | `LockPicture.cs` | The still picture on the lock screen, and putting the old one back |
+| `WindowsParts.cs` | Makes the replaced parts of Windows give back their memory |
 | `StartUp.cs` | The start-with-Windows switch |
 | `Taskbar.cs` | Hides the Windows taskbar and brings it back |
 | `WindowWatch.cs` | Tells the bar and dock when other windows open, close or change size |

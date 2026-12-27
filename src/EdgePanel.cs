@@ -50,6 +50,17 @@ namespace PixelDesk
         /// <summary>The panel is no longer open: stop timers and forget what was being typed.</summary>
         protected virtual void Closed() { }
 
+        /// <summary>The cursor is on the open panel, at this pixel of ours.</summary>
+        protected virtual void MouseAt(int x, int y) { }
+        protected virtual void MouseGone() { }
+        /// <summary>The open panel is about to act on a click.</summary>
+        protected virtual void Pressed() { }
+        /// <summary>Something that belongs to the panel is in use, so the panel must stay.</summary>
+        protected virtual bool InUse { get { return false; } }
+        protected int Scale { get { return scale; } }
+        /// <summary>Where the panel is on the screen.</summary>
+        protected Rect Place { get; private set; }
+
         protected bool IsOpen { get { return shape == Shape.Open && !resting; } }
 
         /// <summary>The panel changes only when the kind of screen use changes.</summary>
@@ -154,7 +165,7 @@ namespace PixelDesk
         void CloseUnused()
         {
             close.Stop();
-            if (Flyout.AnyOpen) CloseLater(); // a menu or panel is open, probably from here
+            if (Flyout.AnyOpen || InUse) CloseLater(); // a menu or panel is open, probably from here
             else if (CursorOver) Native.TellWhenCursorLeaves(Handle);
             else Turn(Shape.Collapsed);
         }
@@ -165,6 +176,7 @@ namespace PixelDesk
             Rect area = Native.WorkArea;
             int w = view.W * scale, h = view.H * scale;
             Rect at = Rect.At(area.Left + (area.Width - w) / 2, atBottom ? area.Bottom - Gap - h : area.Top + Gap, w, h);
+            Place = at;
             Float(Handle, at);
             IntPtr dc = Native.GetDC(Handle);
             if (dc != IntPtr.Zero) { view.Sheet.CopyTo(dc, view.W, view.H, scale); Native.ReleaseDC(Handle, dc); }
@@ -186,10 +198,18 @@ namespace PixelDesk
                     if (shape == Shape.Open || shape == Shape.Dots) view.Sheet.CopyTo(dc, view.W, view.H, scale);
                     Native.EndPaint(Handle, ref ps);
                     return true;
-                case WmMouseMove: close.Stop(); Native.TellWhenCursorLeaves(Handle); return true;
-                case WmMouseLeave: CursorLeft(); return true;
-                case WmRightUp: RightClicked((short)((long)l & 0xFFFF) / scale, (short)((long)l >> 16 & 0xFFFF) / scale); return true;
+                case WmMouseMove:
+                    close.Stop();
+                    Native.TellWhenCursorLeaves(Handle);
+                    if (shape == Shape.Open) MouseAt((short)((long)l & 0xFFFF) / scale, (short)((long)l >> 16 & 0xFFFF) / scale);
+                    return true;
+                case WmMouseLeave: MouseGone(); CursorLeft(); return true;
+                case WmRightUp:
+                    Pressed();
+                    RightClicked((short)((long)l & 0xFFFF) / scale, (short)((long)l >> 16 & 0xFFFF) / scale);
+                    return true;
                 case WmLeftUp:
+                    Pressed();
                     if (shape == Shape.Dots) OpenByClick();
                     else Clicked((short)((long)l & 0xFFFF) / scale, (short)((long)l >> 16 & 0xFFFF) / scale);
                     return true;

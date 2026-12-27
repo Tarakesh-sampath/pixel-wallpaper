@@ -3,23 +3,12 @@ using System.Collections.Generic;
 
 namespace PixelDesk
 {
-    sealed class TaskCard
-    {
-        public AppWindow Window;
-        public int[] Icon;
-        public bool Minimized;
-        /// <summary>Where the live picture goes, in our pixels.</summary>
-        public Rect Preview;
-    }
-
     /// <summary>Lays out and draws the overview: a card per window, with room for its live picture.</summary>
-    sealed class TaskView : PanelView
+    sealed class TaskView : CardView
     {
         public const int Most = 20;
-        const int MostW = 900, MostH = 440, Pad = 10, Gap = 8, HeadH = 24, WidestCard = 300, NarrowestCard = 60, Icon = DockView.Icon, Light = 0xF6EAD2, Dim = 0xA79DBB, Marked = 0x37325A;
-        static readonly string[] cross = { "#.....#", ".#...#.", "..#.#..", "...#...", "..#.#..", ".#...#.", "#.....#" };
+        const int MostW = 900, MostH = 440, Pad = 10, Gap = 8, WidestCard = 300, NarrowestCard = 60;
 
-        public Action<TaskCard> OnOpen, OnClose;
         public int Columns = 1;
 
         public TaskView() : base(MostW, MostH) { }
@@ -47,31 +36,7 @@ namespace PixelDesk
             Sheet.Box(0, 0, W, H, Clear);
             Panel(0, 0, W, H);
             if (cards.Count == 0) { Sheet.Text("No open windows", Pad + 4, Pad, W - 2 * Pad, HeadH - 1, Dim); return; }
-            for (int i = 0; i < cards.Count; i++)
-            {
-                TaskCard c = cards[i];
-                Rect p = c.Preview;
-                int top = p.Top - HeadH;
-                if (i == chosen) Sheet.Box(p.Left - 3, top - 3, p.Width + 6, p.Height + HeadH + 6, Accent);
-                Sheet.Box(p.Left, top, p.Width, HeadH, Marked);
-                Sheet.Box(p.Left, p.Top, p.Width, p.Height, Back);
-                DrawIcon(c.Icon, p.Left + 2, top + 2);
-                Sheet.Text(c.Window.Title, p.Left + 26, top, p.Width - 46, HeadH - 1, Light);
-                Sheet.Icon(p.Right - 14, top + 8, cross, Dim);
-                Click(p.Right - 20, top, 20, HeadH, delegate { OnClose(c); });
-                Click(p.Left, top, p.Width, HeadH + p.Height, delegate { OnOpen(c); });
-                if (!c.Minimized) continue; // Windows keeps no live picture of a minimized window
-                DrawIcon(c.Icon, p.Left + (p.Width - Icon) / 2, p.Top + p.Height / 2 - Icon);
-                int w = Sheet.WidthOf("Minimized");
-                Sheet.Text("Minimized", p.Left + (p.Width - w) / 2, p.Top + p.Height / 2 + 2, w + 1, 16, Dim);
-            }
+            for (int i = 0; i < cards.Count; i++) DrawCard(cards[i], i == chosen);
         }
-
-        void DrawIcon(int[] icon, int x, int y)
-        {
-            if (icon != null) for (int i = 0; i < icon.Length; i++) if (icon[i] != Clear) Sheet.Set(x + i % Icon, y + i / Icon, icon[i]);
-        }
-
-        public static int CardAt(int x, int y, List<TaskCard> cards) { return cards.FindIndex(delegate(TaskCard c) { return x >= c.Preview.Left && x < c.Preview.Right && y >= c.Preview.Top - HeadH && y < c.Preview.Bottom; }); }
     }
 }

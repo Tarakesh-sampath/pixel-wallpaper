@@ -144,6 +144,8 @@ namespace PixelDesk
         public delegate void WinEventProc(IntPtr source, uint what, IntPtr h, int part, int child, uint thread, uint time);
         [DllImport("user32.dll")] public static extern IntPtr SetWinEventHook(uint first, uint last, IntPtr module, WinEventProc f, int pid, int thread, uint flags);
         [DllImport("user32.dll")] public static extern bool UnhookWinEvent(IntPtr hook);
+        [DllImport("user32.dll")] public static extern bool RegisterShellHookWindow(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool DeregisterShellHookWindow(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int RegisterWindowMessage(string name);
         [DllImport("kernel32.dll")] public static extern bool K32EmptyWorkingSet(IntPtr process);
 
