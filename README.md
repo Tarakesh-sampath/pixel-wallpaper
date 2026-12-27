@@ -1,26 +1,66 @@
-# PixelDesk
+# Pixel Wallpaper
 
-Original pixel-art wallpapers for Windows. They move only when the desktop is empty and the PC is quiet; otherwise they stay as a still picture.
+Twelve original pixel-art wallpapers for Windows, with a small bar for music, clock, battery and to-dos.
 
-- Start: desktop at least 90% visible, and other programs under 20% CPU and 20% GPU, for 10 seconds in a row.
-- Freeze: a window covers more than 10%, the PC is busy for 3 checks in a row, it is locked, the screen is off, or battery saver is on.
-- While frozen, each check doubles the wait before the next: 1, 2, 4, 8, 16, 32, then 60 seconds. Refreshing the desktop checks again at once. When the PC is locked or the screen is off, there are no checks until Windows reports a change.
-- The bar at the top of the desktop shows the song Windows reports (Spotify, a browser or another player), clock, battery and a to-do list. It redraws when the song or battery changes, on a click, and once a minute. The list is kept in `todo.txt` beside the program, at most 10 items.
-- Tray icon: choose a scene, pause, or exit. The Windows wallpaper setting is never changed.
+The wallpaper moves only when you can see the desktop and the PC is quiet. When you work or play, it becomes a still picture and gets out of the way.
 
-Build: `powershell -ExecutionPolicy Bypass -File build.ps1`
+![The twelve scenes](preview/all-12.png)
 
-| File | Job |
+## What you get
+
+- **12 scenes:** tea hills, night harbour, city rooftop, monsoon street, temple tank, palm backwaters, desert camp, snowy hut, coral reef, space station, night train and developer desk.
+- **A desktop bar:** the song playing in Spotify, a browser or another player, with previous, play and next buttons; clock and date; battery; and a to-do list.
+- **Light use:** about 19 MB of memory reserved. RAM in use drops to 3-5 MB while frozen. Measured on one Windows 11 laptop.
+- **Nothing to install:** it builds with the C# compiler that comes with Windows. It makes no internet requests and never changes your Windows wallpaper setting.
+
+![The bar, and the bar with its to-do list open](preview/bar.png)
+
+## Build and run
+
+Needs 64-bit Windows 10 or 11. It has been tested on Windows 11 only.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
+.\PixelDesk.exe
+```
+
+To build again, exit the program first.
+
+## Use
+
+| To do this | Do this |
 |---|---|
-| `src/QuietGate.cs` | The 10-second rule and its limits |
-| `src/DesktopView.cs`, `src/LoadMeter.cs`, `src/SystemSignals.cs`, `src/RefreshSignal.cs` | What the rule looks at |
-| `src/WallpaperWindow.cs` | The window under the icons |
-| `src/DesktopBar.cs`, `src/BarView.cs`, `src/Sheet.cs` | The bar: its window, its layout, and the small picture it is drawn on |
-| `src/MediaLink.cs`, `src/TodoList.cs` | Song and buttons through Windows; the to-do file |
-| `src/DesktopApp.cs` | Joins the parts and runs the checks |
-| `src/Window.cs`, `src/TrayIcon.cs` | Plain Windows windows, timers and tray menu. Windows Forms did the same but cost about 12 MB |
-| `src/Canvas.cs`, `src/Scene.cs` | Drawing tools, 480 x 270 pixels |
-| `src/Kit.cs` | Pieces that scenes share: sky, stars, smoke, water, palms |
-| The other files in `src` | One scene each, 12 in all; they are listed in `src/Program.cs` |
+| Change the scene, pause, or exit | Click the PixelDesk icon near the Windows clock |
+| Open the to-do list | Click the tick on the bar |
+| Add a to-do | Click "Click here to add", type, press Enter (10 at most) |
+| Make a frozen wallpaper check again now | Refresh the desktop |
+
+Your scene is saved in `scene.txt` and your to-dos in `todo.txt`, beside the program.
+
+## When it moves
+
+| | Rule |
+|---|---|
+| Start | At least 90% of the desktop is visible, and other programs use under 20% CPU and 20% GPU, for 10 seconds in a row |
+| Freeze | A window covers more than 10%, the PC is busy for 3 checks in a row, it is locked, the screen is off, or battery saver is on |
+| While frozen | Each check doubles the wait before the next: 1, 2, 4, 8, 16, 32, then 60 seconds |
+| Locked or screen off | No checks until Windows reports a change |
+
+The bar redraws when the song or battery changes, when you click it, and once a minute.
+
+## Code
+
+| File in `src` | Job |
+|---|---|
+| `Program.cs` | Start, and the list of scenes |
+| `DesktopApp.cs` | Joins the parts and runs the checks |
+| `QuietGate.cs` | The 10-second rule and its limits |
+| `DesktopView.cs`, `LoadMeter.cs`, `SystemSignals.cs`, `RefreshSignal.cs` | What the rule looks at |
+| `WallpaperWindow.cs` | The window under the desktop icons |
+| `DesktopBar.cs`, `BarView.cs`, `Sheet.cs` | The bar: its window, its layout, and the small picture it is drawn on |
+| `MediaLink.cs`, `TodoList.cs` | Song and buttons through Windows; the to-do file |
+| `Window.cs`, `TrayIcon.cs`, `Native.cs` | Plain Windows windows, timers, tray menu and system calls. Windows Forms did the same but cost about 12 MB |
+| `Canvas.cs`, `Scene.cs`, `Kit.cs` | Drawing tools, 480 x 270 pixels, and pieces that scenes share |
+| The other files | One scene each |
 
 `PixelDesk.exe --render DIR` saves pictures of every scene and of the bar. `PixelDesk.exe --log FILE` records each start, freeze and wait.
