@@ -51,11 +51,18 @@ namespace PixelDesk
 
         void TakeAway()
         {
-            if (!guarded) Native.Run(typeof(Taskbar).Assembly.Location, GuardWord + " " + Native.GetCurrentProcessId());
+            if (!guarded) StartGuard();
             guarded = true;
             AutoHides = true;
             Native.ShowWindow(Window, HideIt);
             again.Start(SettleMs);
+        }
+
+        /// <summary>Under Explorer: whatever started this program may close it together with all that it started, and the guard must outlive that.</summary>
+        static void StartGuard()
+        {
+            string program = typeof(Taskbar).Assembly.Location, args = GuardWord + " " + Native.GetCurrentProcessId();
+            if (!Native.RunUnder(Window, program, args)) Native.Run(program, args);
         }
 
         /// <summary>Puts the taskbar back as the user had it. The choice is kept for the next start.</summary>

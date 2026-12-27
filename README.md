@@ -102,6 +102,7 @@ The arrow opens our own panel with the hidden tray icons; left and right clicks 
 | `Flyout.cs` | What these panels and menus share: opening, taking the keyboard, and closing |
 | `LockPicture.cs` | The still picture on the lock screen, and putting the old one back |
 | `WindowsParts.cs` | Makes the replaced parts of Windows give back their memory |
+| `WindowsLook.cs` | The switch for PixelSkin, a separate program that is not included here |
 | `StartUp.cs` | The start-with-Windows switch |
 | `Taskbar.cs` | Hides the Windows taskbar and brings it back |
 | `WindowWatch.cs` | Tells the bar and dock when other windows open, close or change size |

@@ -11,7 +11,7 @@ namespace PixelDesk
     {
         const int Processes = 2, ReadLimited = 0x1000, SetQuota = 0x100;
         const long WorthIt = 20 << 20; // bytes in use; just after giving back they hold much less
-        static readonly string[] names = { "StartMenuExperienceHost.exe", "SearchHost.exe", "ShellHost.exe" };
+        static readonly string[] names = { "StartMenuExperienceHost.exe", "SearchHost.exe", "ShellHost.exe" }, unused = { "ShellHost.exe" };
 
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
         struct Entry { public int Size, Usage, Pid; public IntPtr Heap; public int Module, Threads, Parent, Priority, Flags; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name; }
@@ -26,7 +26,8 @@ namespace PixelDesk
         [DllImport("kernel32.dll")] static extern bool K32GetProcessMemoryInfo(IntPtr process, ref Memory m, int size);
 
         /// <summary>Skips the one being used, and those that hold little. Returns how many gave back their memory.</summary>
-        public static int GiveBack()
+        /// <param name="startIsUsed">The dock opens Windows' own Start and Search, so they should stay quick.</param>
+        public static int GiveBack(bool startIsUsed)
         {
             int front, done = 0;
             Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out front);
@@ -35,7 +36,7 @@ namespace PixelDesk
             var e = new Entry();
             e.Size = Marshal.SizeOf(e);
             for (bool more = Process32FirstW(list, ref e); more; more = Process32NextW(list, ref e))
-                if (e.Pid != front && Array.Exists(names, delegate(string n) { return DockApps.Same(n, e.Name); }) && GiveBack(e.Pid)) done++;
+                if (e.Pid != front && Array.Exists(startIsUsed ? unused : names, delegate(string n) { return DockApps.Same(n, e.Name); }) && GiveBack(e.Pid)) done++;
             CloseHandle(list);
             return done;
         }

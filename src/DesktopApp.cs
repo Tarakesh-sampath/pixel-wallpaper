@@ -19,6 +19,7 @@ namespace PixelDesk
         readonly Dock dock;
         readonly Taskbar taskbar;
         readonly DesktopIcons icons;
+        readonly WindowsLook look;
         readonly StartMenu start;
         readonly SearchPanel search;
         readonly NoticePanel notices;
@@ -35,7 +36,7 @@ namespace PixelDesk
         readonly PixelMenu menu = new PixelMenu();
         Scene current;
         int t, wait = CheckMs;
-        bool still;
+        bool still, searchOpened;
         string lastState = "";
 
         public DesktopApp(Scene[] scenes, string log)
@@ -61,8 +62,9 @@ namespace PixelDesk
             notices = new NoticePanel(apps, Record);
             dock.OnWindows = delegate { tasks.Toggle(-1); };
             dock.OnNotices = delegate { notices.Toggle(CursorX); };
-            dock.OnSearch = delegate { search.Toggle(-1); };
-            dock.OnStart = delegate { start.Toggle(-1); };
+            look = new WindowsLook(Record);
+            dock.OnSearch = delegate { if (look.Running) WindowsSearch(); else search.Toggle(-1); };
+            dock.OnStart = delegate { if (look.Running) { searchOpened = false; Native.PressWindowsKey(); } else start.Toggle(-1); };
             signals.StartPressed += dock.OnStart;
             hidden = new TrayPanel(delegate { taskbar.Peek('B'); });
             quick = new QuickSettings(Record);
@@ -73,6 +75,14 @@ namespace PixelDesk
             signals.Changed += delegate { SystemChanged(); Wake("system change"); };
             refresh.Refreshed += delegate { Wake("desktop refreshed"); };
             Check();
+        }
+
+        /// <summary>Win+S opens Windows' Search but does not close it, so a second click presses Esc.</summary>
+        void WindowsSearch()
+        {
+            bool open = searchOpened && Native.ClassOf(Native.GetForegroundWindow()) == "Windows.UI.Core.CoreWindow";
+            if (open) Native.PressEscape(); else Native.PressWindowsKey('S');
+            searchOpened = !open;
         }
 
         static int CursorX { get { Pt p; Native.GetCursorPos(out p); return p.X; } }
@@ -110,6 +120,7 @@ namespace PixelDesk
             rows.Add(new MenuRow());
             rows.Add(new MenuRow { Text = "Pause (still picture)", Checked = still, Click = delegate { still = !still; Wake("pause clicked"); } });
             rows.Add(new MenuRow { Text = "Dock replaces the taskbar", Checked = taskbar.Replaced, Click = delegate { taskbar.Toggle(); dock.Refresh(); } });
+            if (WindowsLook.Available) rows.Add(new MenuRow { Text = "Pixel look for Windows' Start and Search", Checked = WindowsLook.Wanted, Click = look.Toggle });
             rows.Add(new MenuRow { Text = "Pixel-art desktop icons", Checked = icons.Applied, Click = icons.Toggle });
             rows.Add(new MenuRow { Text = "Scene on the lock screen", Checked = LockPicture.On, Click = LockPicture.Toggle });
             rows.Add(new MenuRow { Text = "Start with Windows", Checked = StartUp.On, Click = StartUp.Toggle });
@@ -166,7 +177,7 @@ namespace PixelDesk
             if (run || (why == null && !busy)) { wait = CheckMs; Next(CheckMs); return; }
             if (Asleep || wait >= LongWaitMs)
             {
-                int parts = taskbar.Replaced ? WindowsParts.GiveBack() : 0;
+                int parts = taskbar.Replaced ? WindowsParts.GiveBack(look.Running) : 0;
                 if (parts > 0) Record("memory given back by " + parts + " parts of Windows");
                 Native.K32EmptyWorkingSet((IntPtr)(-1)); // hand the memory to other programs
             }
@@ -199,6 +210,7 @@ namespace PixelDesk
         {
             check.Dispose(); frames.Dispose(); tray.Dispose();
             Taskbar.GiveBack();
+            look.Dispose();
             watch.Dispose(); menu.Dispose(); start.Dispose(); search.Dispose(); notices.Dispose(); tasks.Dispose(); hidden.Dispose(); quick.Dispose(); bar.Dispose(); dock.Dispose(); window.Dispose(); signals.Dispose(); refresh.Dispose(); load.Dispose();
             Record("exit");
         }
