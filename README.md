@@ -89,4 +89,4 @@ The Windows taskbar is hidden, not removed. A second, sleeping copy of PixelDesk
 | `Canvas.cs`, `Scene.cs`, `Kit.cs` | Drawing tools, 480 x 270 pixels, and pieces that scenes share |
 | The other files | One scene each |
 
-`PixelDesk.exe --render DIR` saves pictures of every scene and of the bar. `PixelDesk.exe --log FILE` records each start, freeze and wait.
+`PixelDesk.exe --render DIR` saves pictures of every scene and of the bar. `PixelDesk.exe --log FILE` records each start, freeze and wait. `PixelDesk.exe --sign-in` is for a scheduled task that opens it at sign-in, earlier than Windows opens its startup apps: it waits for the desktop, and does nothing if "Start with Windows" is off.

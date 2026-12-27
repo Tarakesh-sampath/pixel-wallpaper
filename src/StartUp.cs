@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Microsoft.Win32;
 
 namespace PixelDesk
@@ -22,6 +23,19 @@ namespace PixelDesk
                     return !blocked && run != null && string.Equals(run.GetValue(Name) as string, Command, StringComparison.OrdinalIgnoreCase);
                 }
             }
+        }
+
+        /// <summary>For a sign-in task, which can run before there is a desktop. False if the user switched starting off, or if no desktop came.</summary>
+        public static bool DesktopReady()
+        {
+            const int TryMs = 100, Tries = 600;
+            if (!On) return false;
+            for (int n = 0; n < Tries; n++)
+            {
+                if (Native.FindIconView() != IntPtr.Zero && Native.FindWindow("Shell_TrayWnd", null) != IntPtr.Zero) return true;
+                Thread.Sleep(TryMs);
+            }
+            return false;
         }
 
         public static void Toggle()

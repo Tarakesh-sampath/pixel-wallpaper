@@ -16,12 +16,13 @@ namespace PixelDesk
             new DesertCamp(), new SnowHut(), new Reef(), new SpaceStation(), new NightTrain(), new DeveloperDesk()
         };
 
-        /// <summary>No arguments: run. "--render DIR": save scene pictures. "--log FILE": also record state changes.</summary>
+        /// <summary>No arguments: run. "--render DIR": save scene pictures. "--log FILE": also record state changes. "--sign-in": wait for the desktop first.</summary>
         [STAThread]
         static void Main(string[] args)
         {
             if (Taskbar.Guard(args) || LockPicture.Helper(args, delegate { return DesktopApp.Saved(scenes); })) return;
             if (args.Length == 2 && args[0] == "--render") { Render(args[1]); return; }
+            if (args.Length == 1 && args[0] == "--sign-in" && !StartUp.DesktopReady()) return;
             string log = args.Length == 2 && args[0] == "--log" ? Path.GetFullPath(args[1]) : null;
             bool first;
             using (new Mutex(true, "PixelDesk.Running", out first))
