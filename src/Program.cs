@@ -20,6 +20,7 @@ namespace PixelDesk
         [STAThread]
         static void Main(string[] args)
         {
+            if (Taskbar.Guard(args) || AppList.Helper(args) || TrayReader.Helper(args) || FileFinder.Helper(args) || LockPicture.Helper(args, delegate { return DesktopApp.Saved(scenes); })) return;
             if (args.Length == 2 && args[0] == "--render") { Render(args[1]); return; }
             string log = args.Length == 2 && args[0] == "--log" ? Path.GetFullPath(args[1]) : null;
             bool first;
@@ -42,7 +43,7 @@ namespace PixelDesk
             var states = new[]
             {
                 new BarState { Song = song, Time = time, Battery = 84, Todo = todo }, new BarState { Time = time, Battery = 15, Todo = todo },
-                new BarState { Song = new NowPlaying { Title = "\u0BAE\u0BB4\u0BC8", Artist = "\u0BAA\u0BBE\u0B9F\u0BB2\u0BCD" }, Time = time, Battery = 60, Charging = true, Todo = todo, ListOpen = true, Typing = true, CanHide = true, Draft = "Call home" }
+                new BarState { Song = new NowPlaying { Title = "\u0BAE\u0BB4\u0BC8", Artist = "\u0BAA\u0BBE\u0B9F\u0BB2\u0BCD" }, Time = time, Battery = 60, Charging = true, Todo = todo, ListOpen = true, Typing = true, Draft = "Call home" }
             };
             var view = new BarView();
             for (int n = 0; n < states.Length; n++)

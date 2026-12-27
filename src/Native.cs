@@ -38,6 +38,9 @@ namespace PixelDesk
         [MarshalAs(UnmanagedType.ByValArray, SizeConst = 32)] public byte[] Reserved;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    struct MouseTrack { public int Size, Flags; public IntPtr Window; public int HoverMs; }
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct WindowClass { public int Style; public IntPtr Proc; public int ClsExtra, WndExtra; public IntPtr Instance, Icon, Cursor, Background; public string Menu, Name; }
 
@@ -102,7 +105,35 @@ namespace PixelDesk
         [DllImport("gdi32.dll")] public static extern bool StretchBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int sx, int sy, int sw, int sh, int rop);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int DrawText(IntPtr dc, string text, int length, ref Rect r, int format);
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Pt p);
+        [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, int flags, IntPtr extra);
+
+        public static void PressEscape() { keybd_event(27, 0, 0, IntPtr.Zero); keybd_event(27, 0, 2, IntPtr.Zero); }
+
+        /// <summary>Presses the Windows key together with another key.</summary>
+        public static void PressWindowsKey(char with)
+        {
+            const byte windowsKey = 0x5B;
+            keybd_event(windowsKey, 0, 0, IntPtr.Zero);
+            keybd_event((byte)with, 0, 0, IntPtr.Zero);
+            keybd_event((byte)with, 0, 2, IntPtr.Zero);
+            keybd_event(windowsKey, 0, 2, IntPtr.Zero);
+        }
+
+        [DllImport("user32.dll")] public static extern bool IsZoomed(IntPtr h);
+        [DllImport("user32.dll")] static extern bool TrackMouseEvent(ref MouseTrack t);
+
+        /// <summary>Asks for one WM_MOUSELEAVE message, so that nothing has to watch the cursor.</summary>
+        public static void TellWhenCursorLeaves(IntPtr h)
+        {
+            var t = new MouseTrack { Flags = 2, Window = h };
+            t.Size = Marshal.SizeOf(t);
+            TrackMouseEvent(ref t);
+        }
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int how);
+        [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, int with, int key);
+        [DllImport("user32.dll")] public static extern IntPtr SetCapture(IntPtr h);
+        [DllImport("user32.dll")] public static extern bool ReleaseCapture();
         [DllImport("user32.dll")] public static extern IntPtr SetFocus(IntPtr h);
         [DllImport("pdh.dll")] public static extern int PdhOpenQuery(IntPtr source, IntPtr user, out IntPtr query);
         [DllImport("pdh.dll", CharSet = CharSet.Unicode)] public static extern int PdhAddEnglishCounter(IntPtr query, string path, IntPtr user, out IntPtr counter);
@@ -132,15 +163,29 @@ namespace PixelDesk
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(int action, int a, ref Rect r, int b);
         [DllImport("user32.dll")] public static extern bool GetCursorPos(out Pt p);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-        [DllImport("user32.dll")] public static extern IntPtr CreatePopupMenu();
-        [DllImport("user32.dll")] public static extern bool DestroyMenu(IntPtr menu);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool AppendMenu(IntPtr menu, int flags, IntPtr id, string text);
-        [DllImport("user32.dll")] public static extern int TrackPopupMenu(IntPtr menu, int flags, int x, int y, int zero, IntPtr h, IntPtr rect);
         [DllImport("user32.dll")] public static extern IntPtr CreateIcon(IntPtr instance, int w, int h, byte planes, byte bits, byte[] mask, byte[] colour);
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern bool Shell_NotifyIcon(int what, ref NotifyData data);
         [DllImport("kernel32.dll")] public static extern int GetCurrentProcessId();
         [DllImport("kernel32.dll")] public static extern long GetTickCount64();
         [DllImport("kernel32.dll")] public static extern bool GetProcessTimes(IntPtr process, out long created, out long exited, out long kernel, out long user);
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct StartInfo { public int Size; public IntPtr A, B, C; public int X, Y, W, H, D, E, F, Flags; public short Show, G; public IntPtr K, L, M, N; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct Started { public IntPtr Process, Thread; public int ProcessId, ThreadId; }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool CreateProcess(string program, StringBuilder line, IntPtr a, IntPtr b, bool inherit, int flags, IntPtr environment, string dir, ref StartInfo info, out Started started);
+        [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+
+        /// <summary>Starts a program file without Windows' shell code, which would stay in memory. Returns its main thread's number, or 0.</summary>
+        public static int Run(string program, string args)
+        {
+            var info = new StartInfo();
+            info.Size = Marshal.SizeOf(info);
+            Started s;
+            if (!CreateProcess(program, new StringBuilder("\"" + program + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref info, out s)) return 0;
+            CloseHandle(s.Process); CloseHandle(s.Thread);
+            return s.ThreadId;
+        }
 
         public static Rect Screen { get { return Rect.At(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); } }
 

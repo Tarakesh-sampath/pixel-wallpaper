@@ -12,16 +12,27 @@ namespace PixelDesk
 
         readonly Scene[] scenes;
         readonly string log;
-        readonly string settings = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scene.txt");
+        static readonly string settings = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scene.txt");
         readonly ScenePlayer player = new ScenePlayer();
         readonly WallpaperWindow window;
         readonly DesktopBar bar;
+        readonly Dock dock;
+        readonly Taskbar taskbar;
+        readonly DesktopIcons icons;
+        readonly StartMenu start;
+        readonly SearchPanel search;
+        readonly NoticePanel notices;
+        readonly TaskPanel tasks = new TaskPanel();
+        readonly TrayPanel hidden;
+        readonly QuickSettings quick;
+        readonly WindowWatch watch;
         readonly SystemSignals signals = new SystemSignals();
         readonly RefreshSignal refresh = new RefreshSignal();
         readonly LoadMeter load = new LoadMeter();
         readonly QuietGate gate = new QuietGate();
         readonly Ticker check, frames;
         readonly TrayIcon tray;
+        readonly PixelMenu menu = new PixelMenu();
         Scene current;
         int t, wait = CheckMs;
         bool still;
@@ -34,14 +45,59 @@ namespace PixelDesk
             window = new WallpaperWindow(player.Pixels);
             check = new Ticker(Check);
             frames = new Ticker(delegate { player.Step(++t); if (window.Alive) window.Show(); });
-            tray = new TrayIcon(MenuRows);
-            Choose(Saved());
+            tray = new TrayIcon(OpenMenu);
+            Choose(Saved(scenes));
             bar = new DesktopBar(new TodoList(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "todo.txt"), Record), Record);
             signals.ReadingChanged += bar.Refresh;
-            signals.Changed += delegate { if (signals.Locked || signals.ScreenOff) bar.Rest(); else bar.Wake(); Wake("system change"); };
+            taskbar = new Taskbar(Record);
+            dock = new Dock(taskbar);
+            icons = new DesktopIcons(new[] { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory) },
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icons"), Record);
+            bar.OnMenu = dock.OnMenu = OpenMenu;
+            dock.ShowMenu = menu.Open;
+            var apps = new AppList();
+            start = new StartMenu(apps);
+            search = new SearchPanel(apps);
+            notices = new NoticePanel(apps, Record);
+            dock.OnWindows = delegate { tasks.Toggle(-1); };
+            dock.OnNotices = delegate { notices.Toggle(CursorX); };
+            dock.OnSearch = delegate { search.Toggle(-1); };
+            dock.OnStart = delegate { start.Toggle(-1); };
+            signals.StartPressed += dock.OnStart;
+            hidden = new TrayPanel(delegate { taskbar.Peek('B'); });
+            quick = new QuickSettings(Record);
+            dock.OnTray = delegate { hidden.Toggle(CursorX); };
+            dock.OnSettings = delegate { quick.Toggle(CursorX); };
+            if (signals.HotKeyTaken) Record("Ctrl+Alt+S belongs to another program");
+            watch = new WindowWatch(LookAtWindows);
+            signals.Changed += delegate { SystemChanged(); Wake("system change"); };
             refresh.Refreshed += delegate { Wake("desktop refreshed"); };
             Check();
         }
+
+        static int CursorX { get { Pt p; Native.GetCursorPos(out p); return p.X; } }
+
+        bool Asleep { get { return signals.Locked || signals.ScreenOff; } }
+
+        void LookAtWindows()
+        {
+            if (Asleep) return;
+            taskbar.KeepHidden();
+            ScreenUse use = DesktopView.Use();
+            bar.Follow(use);
+            dock.Follow(use);
+            dock.WindowsChanged();
+            tasks.WindowsChanged();
+        }
+
+        void SystemChanged()
+        {
+            if (Asleep) { bar.Rest(); dock.Rest(); return; }
+            bar.Wake(); dock.Wake();
+            LookAtWindows();
+        }
+
+        void OpenMenu() { menu.Open(MenuRows()); }
 
         List<MenuRow> MenuRows()
         {
@@ -49,15 +105,19 @@ namespace PixelDesk
             foreach (Scene s in scenes)
             {
                 Scene chosen = s;
-                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { Choose(chosen); } });
+                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { Choose(chosen); LockPicture.SceneChanged(); } });
             }
             rows.Add(new MenuRow());
             rows.Add(new MenuRow { Text = "Pause (still picture)", Checked = still, Click = delegate { still = !still; Wake("pause clicked"); } });
+            rows.Add(new MenuRow { Text = "Dock replaces the taskbar", Checked = taskbar.Replaced, Click = delegate { taskbar.Toggle(); dock.Refresh(); } });
+            rows.Add(new MenuRow { Text = "Pixel-art desktop icons", Checked = icons.Applied, Click = icons.Toggle });
+            rows.Add(new MenuRow { Text = "Scene on the lock screen", Checked = LockPicture.On, Click = LockPicture.Toggle });
+            rows.Add(new MenuRow { Text = "Start with Windows", Checked = StartUp.On, Click = StartUp.Toggle });
             rows.Add(new MenuRow { Text = "Exit", Click = delegate { Native.PostQuitMessage(0); } });
             return rows;
         }
 
-        Scene Saved()
+        public static Scene Saved(Scene[] scenes)
         {
             string name = File.Exists(settings) ? File.ReadAllText(settings).Trim() : "";
             return Array.Find(scenes, delegate(Scene s) { return s.Name == name; }) ?? scenes[0];
@@ -86,8 +146,7 @@ namespace PixelDesk
         {
             if (!window.Ensure(Native.Screen)) { frames.Stop(); State("waiting for desktop"); BackOff(); return; } // Explorer is restarting
             refresh.Attach();
-            bar.Look();
-            bool asleep = signals.Locked || signals.ScreenOff;
+            LookAtWindows();
             string why = still ? "paused by hand" : signals.Locked ? "locked" : signals.ScreenOff ? "screen off"
                 : SystemSignals.EnergySaver ? "energy saver" : null;
             double covered = why == null ? DesktopView.Covered(Native.WorkArea) : 0;
@@ -105,8 +164,8 @@ namespace PixelDesk
             State(run ? "animating" : "frozen: " + (why ?? (busy ? "busy" : "waiting for 10 quiet seconds")),
                 why != null ? "" : string.Format("covered {0:P0}, cpu {1:0}%, gpu {2}", covered, load.Cpu, load.GpuReadable ? load.Gpu.ToString("0") + "%" : "unreadable"));
             if (run || (why == null && !busy)) { wait = CheckMs; Next(CheckMs); return; }
-            if (asleep || wait >= LongWaitMs) Native.K32EmptyWorkingSet((IntPtr)(-1)); // hand the memory to other programs
-            if (asleep) { check.Stop(); Record("no checks until Windows reports a change"); }
+            if (Asleep || wait >= LongWaitMs) Native.K32EmptyWorkingSet((IntPtr)(-1)); // hand the memory to other programs
+            if (Asleep) { check.Stop(); Record("no checks until Windows reports a change"); }
             else BackOff();
         }
 
@@ -134,7 +193,8 @@ namespace PixelDesk
         public void Dispose()
         {
             check.Dispose(); frames.Dispose(); tray.Dispose();
-            bar.Dispose(); window.Dispose(); signals.Dispose(); refresh.Dispose(); load.Dispose();
+            Taskbar.GiveBack();
+            watch.Dispose(); menu.Dispose(); start.Dispose(); search.Dispose(); notices.Dispose(); tasks.Dispose(); hidden.Dispose(); quick.Dispose(); bar.Dispose(); dock.Dispose(); window.Dispose(); signals.Dispose(); refresh.Dispose(); load.Dispose();
             Record("exit");
         }
     }

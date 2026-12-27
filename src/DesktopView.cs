@@ -2,13 +2,13 @@ using System;
 
 namespace PixelDesk
 {
-    enum ScreenUse { Empty, Windowed, Filled }
+    enum ScreenUse { Empty, Windows, Fullscreen }
 
     /// <summary>Measures how much of the desktop other programs' windows cover, from 0 to 1.</summary>
     static class DesktopView
     {
         const int Cols = 64, Rows = 36;
-        const int ExStyle = -20, Transparent = 0x20, ToolWindow = 0x80, SmallestWindow = 60, Layered = 0x80000, AlphaFlag = 2;
+        const int ExStyle = -20, Transparent = 0x20, ToolWindow = 0x80, Style = -16, Caption = 0xC00000, SmallestWindow = 60, Layered = 0x80000, AlphaFlag = 2;
         const int DwmFrameBounds = 9, DwmCloaked = 14;
         static readonly int ownPid = Native.GetCurrentProcessId();
 
@@ -26,23 +26,29 @@ namespace PixelDesk
             return (double)hit / cells.Length;
         }
 
-        /// <summary>Filled: some window covers the whole main screen, with or without the taskbar. Windowed: only smaller windows are open.</summary>
+        /// <summary>Empty: no program's window is on the main screen. Fullscreen: the front-most window that covers the screen also covers the taskbar's place.</summary>
         public static ScreenUse Use()
         {
             Rect screen = Native.Screen, area = Native.WorkArea;
+            bool taskbarStays = area.Height < screen.Height || area.Width < screen.Width;
             var use = ScreenUse.Empty;
             Native.EnumWindows(delegate(IntPtr h, IntPtr arg)
             {
                 Rect r;
                 if (!Counts(h) || (Native.GetWindowLong(h, ExStyle) & ToolWindow) != 0 || Native.ClassOf(h) == "Windows.UI.Core.CoreWindow" // Start menu and pop-ups
                     || Native.DwmGetWindowAttribute(h, DwmFrameBounds, out r, 16) != 0) return true;
-                if (r.Left <= area.Left && r.Top <= area.Top && r.Right >= area.Right && r.Bottom >= area.Bottom) { use = ScreenUse.Filled; return false; }
                 int w = Math.Min(r.Right, screen.Right) - Math.Max(r.Left, screen.Left), tall = Math.Min(r.Bottom, screen.Bottom) - Math.Max(r.Top, screen.Top);
-                if (w >= SmallestWindow && tall >= SmallestWindow) use = ScreenUse.Windowed;
-                return true;
+                if (w >= SmallestWindow && tall >= SmallestWindow) use = ScreenUse.Windows;
+                if (!Covers(r, area)) return true;
+                // A maximized window leaves the taskbar visible. If the taskbar hides itself, only a maximized window still has a title bar.
+                bool maximized = !Covers(r, screen) || (!taskbarStays && Native.IsZoomed(h) && (Native.GetWindowLong(h, Style) & Caption) == Caption);
+                if (!maximized) use = ScreenUse.Fullscreen;
+                return false;
             }, IntPtr.Zero);
             return use;
         }
+
+        static bool Covers(Rect r, Rect area) { return r.Left <= area.Left && r.Top <= area.Top && r.Right >= area.Right && r.Bottom >= area.Bottom; }
 
         /// <summary>Skips windows the user cannot see, click-through overlays, and the shell itself.</summary>
         static bool Counts(IntPtr h)

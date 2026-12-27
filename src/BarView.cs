@@ -1,11 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 
 namespace PixelDesk
 {
-    struct Hit { public Rect Area; public Action Click; }
-
     /// <summary>Everything the bar shows at one moment.</summary>
     sealed class BarState
     {
@@ -14,18 +11,15 @@ namespace PixelDesk
         /// <summary>0 to 100, or -1 without a battery.</summary>
         public int Battery = -1;
         public bool Charging, ListOpen, Typing;
-        /// <summary>Shows the three dots that hide the bar.</summary>
-        public bool CanHide;
         public string Draft = "";
         public TodoList Todo;
     }
 
     /// <summary>Lays out and draws the bar on a Sheet, and lists what can be clicked.</summary>
-    sealed class BarView
+    sealed class BarView : PanelView
     {
-        public const int Clear = 0xFF00FF; // the window makes this colour see-through
         const int BarH = 24, RowH = 15, SongW = 150, ListW = 190, Pad = 7;
-        const int Back = 0x1D1B30, Edge = 0x4C466C, Light = 0xF6EAD2, Dim = 0xA79DBB, Accent = 0xFFBC66, Low = 0xF0706A;
+        const int Light = 0xF6EAD2, Dim = 0xA79DBB, Low = 0xF0706A;
         static readonly string[] previous = { "#.....#", "#...###", "#.#####", "#######", "#.#####", "#...###", "#.....#" };
         static readonly string[] next = { "#.....#", "###...#", "#####.#", "#######", "#####.#", "###...#", "#.....#" };
         static readonly string[] play = { "##.....", "####...", "######.", "#######", "######.", "####...", "##....." };
@@ -33,15 +27,12 @@ namespace PixelDesk
         static readonly string[] note = { "...######", "...######", "...#....#", "...#....#", "...#....#", ".###..###", "####.####", ".##...##." };
         static readonly string[] tick = { ".......#", "......##", "#....##.", "##..##..", ".####...", "..##...." };
         static readonly string[] cross = { "#...#", ".#.#.", "..#..", ".#.#.", "#...#" };
-        static readonly string[] dots = { "##..##..##", "##..##..##" };
         static readonly string[] bolt = { "..##", ".##.", "####", ".##.", "##.." };
 
-        public readonly Sheet Sheet = new Sheet(480, BarH + 3 + (TodoList.Most + 1) * RowH + 8);
-        public readonly List<Hit> Hits = new List<Hit>();
-        public int W, H;
-
-        public Action OnPrevious, OnToggle, OnNext, OnList, OnType, OnHide;
+        public Action OnPrevious, OnToggle, OnNext, OnList, OnType;
         public Action<TodoItem> OnFlip, OnRemove;
+
+        public BarView() : base(480, BarH + 3 + (TodoList.Most + 1) * RowH + 8) { }
 
         public void Draw(BarState s)
         {
@@ -54,8 +45,7 @@ namespace PixelDesk
             int music = s.Song == null ? 0 : MediaLink.CoverSide + 6 + songW + 6 + 3 * 15 + Pad;
             int battery = s.Battery < 0 ? 0 : Pad + 17 + 4 + chargeW + Pad;
             int todo = Pad + 9 + 4 + openW;
-            int hide = s.CanHide ? Pad + 10 + Pad : 0;
-            int bar = Pad + music + (music > 0 ? Pad : 0) + timeW + 6 + dateW + Pad + battery + todo + Pad + hide;
+            int bar = Pad + music + (music > 0 ? Pad : 0) + timeW + 6 + dateW + Pad + battery + todo + Pad;
             W = s.ListOpen ? Math.Max(bar, ListW) : bar;
             int rows = s.Todo.Items.Count + (s.Todo.Items.Count < TodoList.Most ? 1 : 0);
             H = s.ListOpen ? BarH + 3 + rows * RowH + 8 : BarH;
@@ -75,8 +65,6 @@ namespace PixelDesk
             Sheet.Icon(x + Pad, 9, tick, s.Todo.Open > 0 ? Accent : Dim);
             Sheet.Text(open, x + Pad + 13, 0, openW + 1, BarH - 1, Light);
             Click(x, 0, todo + Pad, BarH, OnList);
-            x += todo + Pad;
-            if (hide > 0) { Divide(x); Sheet.Icon(x + Pad, 11, dots, Light); Click(x, 0, hide, BarH, OnHide); }
             if (s.ListOpen) List(s, rows);
         }
 
@@ -142,13 +130,5 @@ namespace PixelDesk
         }
 
         void Divide(int x) { Sheet.Box(x, 6, 1, BarH - 12, Edge); }
-
-        void Panel(int x, int y, int w, int h)
-        {
-            Sheet.Box(x + 2, y, w - 4, h, Edge); Sheet.Box(x, y + 2, w, h - 4, Edge); Sheet.Box(x + 1, y + 1, w - 2, h - 2, Edge);
-            Sheet.Box(x + 2, y + 1, w - 4, h - 2, Back); Sheet.Box(x + 1, y + 2, w - 2, h - 4, Back);
-        }
-
-        void Click(int x, int y, int w, int h, Action click) { Hits.Add(new Hit { Area = Rect.At(x, y, w, h), Click = click }); }
     }
 }

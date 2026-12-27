@@ -1,24 +1,20 @@
 using System;
-using System.Collections.Generic;
 
 namespace PixelDesk
 {
-    struct MenuRow { public string Text; public bool Checked; public Action Click; }
-
-    /// <summary>The icon near the clock and its menu. A row without a Click is a dividing line.</summary>
+    /// <summary>The icon near the Windows clock.</summary>
     sealed class TrayIcon : Window
     {
         const int Notify = 0x8001, LeftUp = 0x202, RightUp = 0x205, Popup = unchecked((int)0x80000000);
         const int Add = 0, Remove = 2, HasMessage = 1, HasIcon = 2, HasTip = 4;
-        const int Checked = 8, Divider = 0x800, ReturnChoice = 0x100, RightButton = 2;
         static readonly int taskbarCreated = Native.RegisterWindowMessage("TaskbarCreated");
 
-        readonly Func<List<MenuRow>> rows;
+        readonly Action clicked;
         readonly IntPtr icon = MakeIcon();
 
-        public TrayIcon(Func<List<MenuRow>> rows)
+        public TrayIcon(Action clicked)
         {
-            this.rows = rows;
+            this.clicked = clicked;
             Create("PixelDesk tray", Popup, 0, new Rect(), IntPtr.Zero);
             Send(Add);
         }
@@ -35,22 +31,8 @@ namespace PixelDesk
             if (msg == taskbarCreated) Send(Add); // Explorer restarted and lost the icon
             if (msg != Notify) return false;
             int button = (int)l;
-            if (button == RightUp || button == LeftUp) ShowMenu();
+            if (button == RightUp || button == LeftUp) clicked();
             return true;
-        }
-
-        void ShowMenu()
-        {
-            List<MenuRow> list = rows();
-            IntPtr menu = Native.CreatePopupMenu();
-            for (int i = 0; i < list.Count; i++)
-                Native.AppendMenu(menu, list[i].Click == null ? Divider : list[i].Checked ? Checked : 0, (IntPtr)(i + 1), list[i].Text);
-            Pt at;
-            Native.GetCursorPos(out at);
-            Native.SetForegroundWindow(Handle); // without this the menu stays open when the user clicks elsewhere
-            int choice = Native.TrackPopupMenu(menu, ReturnChoice | RightButton, at.X, at.Y, 0, Handle, IntPtr.Zero);
-            Native.DestroyMenu(menu);
-            if (choice > 0) list[choice - 1].Click();
         }
 
         static IntPtr MakeIcon()
