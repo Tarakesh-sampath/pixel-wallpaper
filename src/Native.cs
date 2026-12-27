@@ -150,6 +150,7 @@ namespace PixelDesk
         [DllImport("user32.dll")] public static extern bool KillTimer(IntPtr h, IntPtr id);
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(int action, int a, ref Rect r, int b);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SystemParametersInfo(int action, int a, StringBuilder s, int b);
         [DllImport("user32.dll")] public static extern bool GetCursorPos(out Pt p);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
         [DllImport("user32.dll")] public static extern IntPtr CreateIcon(IntPtr instance, int w, int h, byte planes, byte bits, byte[] mask, byte[] colour);
@@ -212,6 +213,13 @@ namespace PixelDesk
 
         /// <summary>The main screen without the taskbar.</summary>
         public static Rect WorkArea { get { var r = new Rect(); return SystemParametersInfo(0x30, 0, ref r, 0) ? r : Screen; } }
+
+        /// <summary>The file of Windows' own desktop picture; empty for a plain colour. Setting it is kept for the next sign-in.</summary>
+        public static string DesktopPicture
+        {
+            get { var s = new StringBuilder(260); return SystemParametersInfo(0x73, s.Capacity, s, 0) ? s.ToString() : ""; }
+            set { if (!SystemParametersInfo(0x14, 0, new StringBuilder(value), 3)) throw new System.ComponentModel.Win32Exception(); }
+        }
 
         public static void RunMessages()
         {

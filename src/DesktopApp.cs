@@ -76,13 +76,14 @@ namespace PixelDesk
             foreach (Scene s in scenes)
             {
                 Scene chosen = s;
-                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { Choose(chosen); LockPicture.SceneChanged(); } });
+                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { Choose(chosen); StillPicture.SceneChanged(); } });
             }
             rows.Add(new MenuRow());
             rows.Add(new MenuRow { Text = "Pause (still picture)", Checked = still, Click = delegate { still = !still; Wake("pause clicked"); } });
             rows.Add(new MenuRow { Text = "Hide the Windows taskbar", Checked = taskbar.Hidden, Click = taskbar.Toggle });
             rows.Add(new MenuRow { Text = "Pixel-art desktop icons", Checked = icons.Applied, Click = icons.Toggle });
-            rows.Add(new MenuRow { Text = "Scene on the lock screen", Checked = LockPicture.On, Click = LockPicture.Toggle });
+            rows.Add(new MenuRow { Text = "Scene on the lock screen", Checked = StillPicture.Lock.On, Click = StillPicture.Lock.Toggle });
+            rows.Add(new MenuRow { Text = "Scene while Windows starts", Checked = StillPicture.Desktop.On, Click = StillPicture.Desktop.Toggle });
             rows.Add(new MenuRow { Text = "Start with Windows", Checked = StartUp.On, Click = StartUp.Toggle });
             rows.Add(new MenuRow { Text = "Exit", Click = delegate { Native.PostQuitMessage(0); } });
             return rows;

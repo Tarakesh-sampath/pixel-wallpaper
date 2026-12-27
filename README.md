@@ -34,6 +34,7 @@ To build again, exit the program first.
 |---|---|
 | Change the scene, pause, or exit | Right-click the bar, or click the PixelDesk icon near the Windows clock |
 | Show the scene on the lock screen, as a still picture | Right-click the bar, then "Scene on the lock screen". Choose it again to put your own picture back |
+| See the scene from the first moment after signing in | Right-click the bar, then "Scene while Windows starts". It makes a still picture of the scene your Windows wallpaper. Choose it again to put your own back |
 | Open PixelDesk when you sign in | Right-click the bar, then "Start with Windows". Switch it off there or in Task Manager. If you move the folder, switch it on again |
 | Hide the Windows taskbar | Right-click the bar, then "Hide the Windows taskbar". Choose it again, or exit, to get the taskbar back |
 | Change the desktop icons, or put the old ones back | Right-click the bar, then "Pixel-art desktop icons". Shortcuts shared by all users change for everyone; if Windows refuses, they are left alone |
@@ -80,7 +81,7 @@ The Windows taskbar is hidden, not removed. A second, sleeping copy of PixelDesk
 | `PanelView.cs`, `BarView.cs`, `Sheet.cs` | Its layout, and the small picture it is drawn on |
 | `DesktopIcons.cs`, `PixelIcon.cs` | Changes the desktop shortcuts' icons, and undoes it; icons to pixel art |
 | `PixelMenu.cs`, `Flyout.cs` | The right-click menu; opening it, taking the keyboard, and closing |
-| `LockPicture.cs` | The still picture on the lock screen, and putting the old one back |
+| `StillPicture.cs` | The still picture on the lock screen and as the Windows wallpaper, and putting the old ones back |
 | `StartUp.cs` | The start-with-Windows switch |
 | `Taskbar.cs` | Hides the Windows taskbar and brings it back |
 | `WindowWatch.cs` | Tells the bar when other windows open, close or change size |
