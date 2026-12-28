@@ -19,6 +19,10 @@ The wallpaper moves only when you can see the desktop and the PC is quiet. When 
 
 ![The bar, and the bar with its to-do list open](preview/bar.png)
 
+## Download
+
+Get [PixelDesk.zip](https://github.com/Tarakesh-sampath/pixel-wallpaper/releases/latest/download/PixelDesk.zip), unzip it into a folder that you will keep, and open `PixelDesk.exe`. Windows may show a notice the first time, because the program is not signed.
+
 ## Build and run
 
 Needs 64-bit Windows 10 or 11. It has been tested on Windows 11 only.
