@@ -64,25 +64,29 @@ namespace PixelDesk
             Directory.CreateDirectory(dir);
             RenderBar(dir);
             foreach (Scene s in scenes)
+                for (int screens = 1; screens <= (s.Spans ? 2 : 1); screens++) RenderScene(dir, s, screens);
+        }
+
+        static void RenderScene(string dir, Scene s, int screens)
+        {
+            string name = s.Name.Replace(" ", "-").ToLowerInvariant() + (screens > 1 ? "-wide" : "");
+            var player = new ScenePlayer();
+            player.Load(s, screens);
+            foreach (int t in new[] { 0, 250, 700 })
             {
-                var player = new ScenePlayer();
-                player.Load(s);
-                foreach (int t in new[] { 0, 250, 700 })
+                player.Step(t);
+                using (var small = new Bitmap(player.Width, Canvas.H, PixelFormat.Format32bppRgb))
                 {
-                    player.Step(t);
-                    using (var small = new Bitmap(Canvas.W, Canvas.H, PixelFormat.Format32bppRgb))
-                    {
-                        var data = small.LockBits(new Rectangle(0, 0, Canvas.W, Canvas.H), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
-                        for (int y = 0; y < Canvas.H; y++)
-                            Marshal.Copy((int[])(object)player.Pixels, y * Canvas.W, IntPtr.Add(data.Scan0, y * data.Stride), Canvas.W);
-                        small.UnlockBits(data);
-                        small.Save(Path.Combine(dir, s.Name.Replace(" ", "-").ToLowerInvariant() + "-" + t + ".png"), ImageFormat.Png);
-                    }
+                    var data = small.LockBits(new Rectangle(0, 0, player.Width, Canvas.H), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
+                    for (int y = 0; y < Canvas.H; y++)
+                        Marshal.Copy((int[])(object)player.Pixels, y * player.Width, IntPtr.Add(data.Scan0, y * data.Stride), player.Width);
+                    small.UnlockBits(data);
+                    small.Save(Path.Combine(dir, name + "-" + t + ".png"), ImageFormat.Png);
                 }
-                var clock = Stopwatch.StartNew();
-                for (int t = 0; t < 200; t++) player.Step(t);
-                File.AppendAllText(Path.Combine(dir, "timing.txt"), s.Name + ": " + (clock.Elapsed.TotalMilliseconds / 200).ToString("0.00") + " ms per frame\r\n");
             }
+            var clock = Stopwatch.StartNew();
+            for (int t = 0; t < 200; t++) player.Step(t);
+            File.AppendAllText(Path.Combine(dir, "timing.txt"), name + ": " + (clock.Elapsed.TotalMilliseconds / 200).ToString("0.00") + " ms per frame\r\n");
         }
     }
 }

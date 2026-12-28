@@ -69,7 +69,6 @@ namespace PixelDesk
         const int WmKeyDown = 0x100, WmChar = 0x102, Enter = 13, Escape = 27, Up = 0x26, Down = 0x28;
         List<MenuRow> rows;
         MenuView view;
-        Pt at;
         int chosen;
 
         public PixelMenu() : base("PixelDesk menu") { }
@@ -78,7 +77,6 @@ namespace PixelDesk
         {
             Close(false);
             rows = list;
-            Native.GetCursorPos(out at);
             Open();
         }
 
@@ -93,9 +91,9 @@ namespace PixelDesk
         /// <summary>Below the cursor if there is room, otherwise above it.</summary>
         protected override Rect Place(int w, int h)
         {
-            Rect area = Native.WorkArea;
-            int y = at.Y + h <= area.Bottom ? at.Y : at.Y - h;
-            return Rect.At(Math.Max(area.Left, Math.Min(area.Right - w, at.X)), Math.Max(area.Top, y), w, h);
+            Rect area = Native.ScreenAt(At).Work;
+            int y = At.Y + h <= area.Bottom ? At.Y : At.Y - h;
+            return Rect.At(Math.Max(area.Left, Math.Min(area.Right - w, At.X)), Math.Max(area.Top, y), w, h);
         }
 
         void Choose(int row)

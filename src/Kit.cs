@@ -8,14 +8,14 @@ namespace PixelDesk
         public static void Sky(Canvas c, int[] ramp, double horizon, double curve)
         {
             for (int y = 0; y < Canvas.H; y++)
-                for (int x = 0; x < Canvas.W; x++) c.Set(x, y, Canvas.Tone(ramp, Math.Pow(y / horizon, curve), x, y));
+                for (int x = 0; x < c.Width; x++) c.Set(x, y, Canvas.Tone(ramp, Math.Pow(y / horizon, curve), x, y));
         }
 
         public static void Stars(Canvas c, int count, int seed, int depth, int t, double bright)
         {
             for (int i = 0; i < count; i++)
             {
-                int x = (int)(Canvas.Hash(i, seed) * Canvas.W), y = (int)(Canvas.Hash(i, seed + 1) * depth);
+                int x = (int)(Canvas.Hash(i, seed) * c.Width), y = (int)(Canvas.Hash(i, seed + 1) * depth);
                 c.Add(x, y, 0xD8E4FF, bright * (0.45 + 0.4 * Math.Sin(t * 0.06 + i * 2.1)) * (1 - 0.8 * y / depth));
             }
         }
@@ -23,7 +23,7 @@ namespace PixelDesk
         /// <summary>A mountain range that fades into haze towards its foot.</summary>
         public static void Range(Canvas c, int seed, int baseY, double size, double height, int bottom, int rock, int haze)
         {
-            for (int x = 0; x < Canvas.W; x++)
+            for (int x = 0; x < c.Width; x++)
             {
                 int top = (int)(baseY - Canvas.Rough(x / size + seed * 7.3, seed) * height);
                 for (int y = top; y < bottom; y++)
@@ -56,15 +56,15 @@ namespace PixelDesk
                 int from = Math.Max(0, top - 1 - (int)(down * squash));
                 double row = Math.Sin(y * 0.8 - t * 0.08) * (0.6 + near * 3) * waves;
                 var waveRow = new NoiseRow(v - t * 0.04);
-                for (int x = 0; x < Canvas.W; x++)
+                for (int x = 0; x < c.Width; x++)
                 {
                     if (!c.Shows(x, y)) continue;
                     double wave = waveRow.At(x * 0.05 + t * 0.011);
-                    int sx = Math.Max(0, Math.Min(Canvas.W - 1, (int)(x + row + (wave - 0.5) * (4 + near * 12) * waves)));
+                    int sx = Math.Max(0, Math.Min(c.Width - 1, (int)(x + row + (wave - 0.5) * (4 + near * 12) * waves)));
                     int rgb = Canvas.Mix(still.Get(sx, from), deep, fadeFar + (fadeNear - fadeFar) * near);
                     if (wave > 0.72) rgb = Canvas.Mix(rgb, lit, 0.34 * waves);
                     else if (wave < 0.22) rgb = Canvas.Mix(rgb, deep, 0.4);
-                    c.Put(y * Canvas.W + x, rgb);
+                    c.Put(y * c.Width + x, rgb);
                 }
             }
         }

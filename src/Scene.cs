@@ -6,23 +6,27 @@ namespace PixelDesk
     abstract class Scene
     {
         public abstract string Name { get; }
+        /// <summary>True: one picture across all screens, so it must draw as wide as the canvas is. False: every screen shows the same picture.</summary>
+        public virtual bool Spans { get { return false; } }
         public abstract void DrawStill(Canvas c);
         /// <param name="still">The finished still picture, for reflections. Do not change it.</param>
         public abstract void DrawMoving(Canvas frame, Canvas still, int t);
     }
 
-    /// <summary>Holds the loaded scene and builds each frame into one fixed pixel array.</summary>
+    /// <summary>Holds the loaded scene and builds each frame into one pixel array.</summary>
     sealed class ScenePlayer
     {
-        public readonly uint[] Pixels = new uint[Canvas.W * Canvas.H];
+        public uint[] Pixels { get; private set; }
+        public int Width { get { return still.Width; } }
         Scene scene;
         Canvas still, frame;
 
-        public void Load(Scene next)
+        public void Load(Scene next, int screens)
         {
-            var picture = new Canvas();
+            var picture = new Canvas(next.Spans ? Canvas.W * screens : Canvas.W);
             next.DrawStill(picture);
             still = picture;
+            if (Pixels == null || Pixels.Length != picture.Px.Length) Pixels = new uint[picture.Px.Length];
             frame = new Canvas(picture, Pixels);
             scene = next;
         }
@@ -33,6 +37,9 @@ namespace PixelDesk
             frame.Layer = 255;
             scene.DrawMoving(frame, still, t);
         }
+
+        /// <summary>Where the part for this screen starts; screens count from the left.</summary>
+        public int PartOf(int screen) { return Width > Canvas.W ? screen * Canvas.W : 0; }
     }
 
     /// <summary>A wide strip of clouds that wraps around, made once and slid sideways each frame.</summary>
@@ -61,7 +68,7 @@ namespace PixelDesk
         {
             int s = (int)shift % Length;
             for (int y = 0; y < height; y++)
-                for (int x = 0; x < Canvas.W; x++)
+                for (int x = 0; x < c.Width; x++)
                 {
                     float d = density[y * Length + (x + s) % Length];
                     if (d <= 0.04f) continue;

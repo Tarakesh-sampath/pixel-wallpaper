@@ -15,6 +15,9 @@ namespace PixelDesk
         PanelView view;
         IntPtr before;
         int scale, tries;
+
+        /// <summary>The cursor when this opened. It decides the screen.</summary>
+        protected Pt At;
         readonly Ticker focus;
 
         protected Flyout(string title) { this.title = title; focus = new Ticker(TakeFocus); }
@@ -30,7 +33,8 @@ namespace PixelDesk
             if (current != null) current.Close(false); // one panel at a time
             current = this;
             before = Native.GetForegroundWindow();
-            scale = Math.Max(1, (int)Math.Round(Native.Screen.Height / 540.0));
+            Native.GetCursorPos(out At);
+            scale = Math.Max(1, (int)Math.Round(Native.ScreenAt(At).Screen.Height / 540.0));
             view = Begin();
             Create(title, EdgePanel.Popup, Style, Place(view.W * scale, view.H * scale), IntPtr.Zero);
             Native.SetLayeredWindowAttributes(Handle, PanelView.Clear, Alpha, 1 | EdgePanel.ByAlpha);

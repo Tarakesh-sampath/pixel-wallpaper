@@ -48,14 +48,18 @@ Your scene is saved in `scene.txt` and your to-dos in `todo.txt`, beside the pro
 
 | | Rule |
 |---|---|
-| Start | At least 90% of the desktop is visible, and other programs use under 20% CPU and 20% GPU, for 10 seconds in a row |
-| Freeze | A window covers more than 10%, the PC is busy for 3 checks in a row, it is locked, the screen is off, or battery saver is on |
+| Start | At least 10% of a screen is visible, and other programs use under 20% CPU and 20% GPU, for 10 seconds in a row |
+| Freeze | Windows cover more than 90% of every screen, the PC is busy for 3 checks in a row, it is locked, the screen is off, or battery saver is on |
 | While frozen | Each check doubles the wait before the next: 1, 2, 4, 8, 16, 32, then 60 seconds |
 | Locked or screen off | No checks until Windows reports a change |
 
+With more than one screen, the scene shows on all of them, and only a screen that is more than 90% covered stands still. Monsoon street is one wide street across all screens.
+
 ## When the bar shows
 
-| On the main screen | The bar |
+With more than one screen, the bar is on the one where you last clicked the desktop or a window. The other screens have the three dots too: click them to call the bar there.
+
+| On that screen | The bar |
 |---|---|
 | Empty desktop | Open |
 | Any window open | Collapsed. Move the cursor to the middle of the top edge and three dots appear. Click them, or the gap beside them, to open it; click the gap again to collapse it |
@@ -72,7 +76,7 @@ While open, the bar redraws when the song or battery changes, when you click it,
 | `QuietGate.cs` | The 10-second rule and its limits |
 | `DesktopView.cs`, `LoadMeter.cs`, `SystemSignals.cs`, `RefreshSignal.cs` | What the rule looks at |
 | `WallpaperWindow.cs` | The window under the desktop icons |
-| `EdgePanel.cs`, `EdgeStrip.cs` | How the bar floats, collapses and opens; the invisible strip at the edge |
+| `EdgePanel.cs`, `EdgeStrip.cs`, `ScreenDots.cs` | How the bar floats, collapses and opens; the invisible strip at the edge; the dots on the other screens |
 | `DesktopBar.cs` | The bar |
 | `PanelView.cs`, `BarView.cs`, `Sheet.cs` | Its layout, and the small picture it is drawn on |
 | `DesktopIcons.cs`, `PixelIcon.cs` | Changes the desktop shortcuts' icons, and undoes it; icons to pixel art |

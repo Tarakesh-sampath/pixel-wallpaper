@@ -10,6 +10,7 @@ namespace PixelDesk
     {
         public const int Clear = 0xFF00FF; // the window makes this colour see-through
         protected const int Back = 0x1D1B30, Edge = 0x4C466C, Accent = 0xFFBC66;
+        protected const int DotsW = 34, DotsH = 12;
         static readonly string[] dots = { "##..##..##", "##..##..##" };
 
         public readonly Sheet Sheet;
@@ -22,7 +23,7 @@ namespace PixelDesk
         public void DrawDots()
         {
             Hits.Clear();
-            W = 34; H = 12;
+            W = DotsW; H = DotsH;
             Sheet.Box(0, 0, W, H, Clear);
             Panel(0, 0, W, H);
             Sheet.Icon(12, 5, dots, Accent);

@@ -10,28 +10,29 @@ namespace PixelDesk
         static readonly int[] sky = { 0x26384A, 0x34505E, 0x486A72, 0x688688, 0x8CA29A };
         static readonly int[] walls = { 0x7A5A58, 0x4E6E74, 0x8A7650, 0x5C5A7C, 0x6E7C62, 0x86606C };
         static readonly int[] shades = { 0xC85A4A, 0x3E8E86, 0xE0A040, 0x5C78B0, 0xB4587C };
-        static readonly int[] lamps = { 116, 268, 420 };
+        const int FirstLamp = 116, LampGap = 152;
         static readonly CloudStrip clouds = new CloudStrip(74, 80, 0.7, 13);
 
         public override string Name { get { return "Monsoon street"; } }
+        public override bool Spans { get { return true; } }
 
         public override void DrawStill(Canvas c)
         {
             c.Layer = Sky;
             Kit.Sky(c, sky, 150, 1.1);
             c.Layer = 2;
-            for (int x = 0; x < Canvas.W; x++) // far blocks in the rain haze
+            for (int x = 0; x < c.Width; x++) // far blocks in the rain haze
                 for (int y = 92 - (int)(Canvas.Hash(x / 19, 3) * 34); y < Kerb; y++) c.Set(x, y, (x % 19 > 3 && x % 5 < 2 && y % 7 < 3) ? (Canvas.Hash(x / 5, y / 7) > 0.82 ? 0xC8B078 : 0x4C6A74) : 0x58767C);
             c.Layer = Shops;
             int at = -6;
-            for (int k = 0; at < Canvas.W; k++) { int w = 52 + (int)(Canvas.Hash(k, 12) * 26); Shop(c, k, at, w); at += w; }
+            for (int k = 0; at < c.Width; k++) { int w = 52 + (int)(Canvas.Hash(k, 12) * 26); Shop(c, k, at, w); at += w; }
             c.Layer = Ground;
-            for (int y = Kerb; y < Road; y++) for (int x = 0; x < Canvas.W; x++) c.Set(x, y, y == Kerb ? 0x9AA09C : y > Road - 3 ? ((x / 12) % 2 == 0 ? 0xC8B868 : 0x2A3036) : x % 14 == 0 ? 0x4E5A60 : 0x6A767A);
+            for (int y = Kerb; y < Road; y++) for (int x = 0; x < c.Width; x++) c.Set(x, y, y == Kerb ? 0x9AA09C : y > Road - 3 ? ((x / 12) % 2 == 0 ? 0xC8B868 : 0x2A3036) : x % 14 == 0 ? 0x4E5A60 : 0x6A767A);
             c.Layer = 3;
-            for (int y = Road; y < Canvas.H; y++) for (int x = 0; x < Canvas.W; x++) c.Set(x, y, 0x2A363E);
+            for (int y = Road; y < Canvas.H; y++) for (int x = 0; x < c.Width; x++) c.Set(x, y, 0x2A363E);
             c.Layer = Front;
-            foreach (int x in lamps) { c.Box(x, 118, 2, 80, 0x1C242C); c.Box(x - 1, 192, 4, 6, 0x1C242C); c.Line(x, 118, x + 12, 114, 0x1C242C); c.Box(x + 9, 114, 8, 2, 0x1C242C); c.Box(x + 10, 116, 6, 2, 0xFFE8B0); }
-            for (int w = 0; w < 4; w++) for (int x = 0; x < Canvas.W; x++) { double u = ((x + 36) % 152) / 152.0; c.Set(x, 120 + w * 3 + (int)(Math.Sin(u * Math.PI) * (7 + w * 2)), 0x1A222A); }
+            for (int x = FirstLamp; x < c.Width; x += LampGap) { c.Box(x, 118, 2, 80, 0x1C242C); c.Box(x - 1, 192, 4, 6, 0x1C242C); c.Line(x, 118, x + 12, 114, 0x1C242C); c.Box(x + 9, 114, 8, 2, 0x1C242C); c.Box(x + 10, 116, 6, 2, 0xFFE8B0); }
+            for (int w = 0; w < 4; w++) for (int x = 0; x < c.Width; x++) { double u = ((x + 36) % LampGap) / (double)LampGap; c.Set(x, 120 + w * 3 + (int)(Math.Sin(u * Math.PI) * (7 + w * 2)), 0x1A222A); }
         }
 
         static void Shop(Canvas c, int k, int x, int w)
@@ -61,26 +62,28 @@ namespace PixelDesk
 
         public override void DrawMoving(Canvas c, Canvas still, int t)
         {
+            int more = c.Width / Canvas.W; // as much rain on every screen
             c.Layer = Sky;
             clouds.Draw(c, 0, t * 0.16, 0x7A9496, 0x2C4250, 0.55);
             c.Layer = 3;
             Kit.Mirror(c, still, t, Road, 1.7, 0x1C2A34, 0x86A4A8, 0.42, 0.62, 0.55);
-            for (int k = 0; k < 46; k++) // rings where drops land
+            for (int k = 0; k < 46 * more; k++) // rings where drops land
             {
                 int age = (t + k * 7) % 22, turn = (t + k * 7) / 22, y = 210 + (int)(Canvas.Hash(k, turn) * 58);
-                double x = Canvas.Hash(turn, k + 90) * Canvas.W, r = 1 + age * (0.18 + (y - 204) * 0.004);
+                double x = Canvas.Hash(turn, k + 90) * c.Width, r = 1 + age * (0.18 + (y - 204) * 0.004);
                 for (int a = 0; a < 14; a++) c.Blend((int)(x + Math.Cos(a * 0.45) * r), (int)(y + Math.Sin(a * 0.45) * r * 0.36), 0xC0D4D4, 0.5 * (1 - age / 22.0));
             }
-            foreach (int x in lamps) { c.Layer = Front; c.Glow(x + 13, 118, 28, 0xFFC878, 0.4); }
-            Person(c, 500 - t * 0.16 % 560, t);
-            Auto(c, t * 1.1 % 1300 - 70, t);
+            for (int x = FirstLamp; x < c.Width; x += LampGap) { c.Layer = Front; c.Glow(x + 13, 118, 28, 0xFFC878, 0.4); }
+            Person(c, c.Width + 20 - t * 0.16 % (c.Width + 80), t);
+            Auto(c, t * 1.1 % (c.Width + 820) - 70, t);
             c.Layer = 255;
-            for (int k = 0; k < 230; k++) // three depths of rain
+            int rain = c.Width + 60;
+            for (int k = 0; k < 230 * more; k++) // three depths of rain
             {
-                int d = k % 3, len = 4 + d * 3, y = (int)((Canvas.Hash(k, 61) * 300 + t * (5 + d * 2.6)) % 300) - 20, x = (int)((Canvas.Hash(k, 62) * 540 + 540 - (t * (5 + d * 2.6) + Canvas.Hash(k, 61) * 300) * 0.16 % 540) % 540) - 20;
+                int d = k % 3, len = 4 + d * 3, y = (int)((Canvas.Hash(k, 61) * 300 + t * (5 + d * 2.6)) % 300) - 20, x = (int)((Canvas.Hash(k, 62) * rain + rain - (t * (5 + d * 2.6) + Canvas.Hash(k, 61) * 300) * 0.16 % rain) % rain) - 20;
                 for (int j = 0; j < len; j++) c.Blend(x - j / 6, y + j, 0xCCE0E4, 0.16 + d * 0.09);
             }
-            for (int k = 0; k < 9; k++) { int x = 20 + k * 53, y = 163 + (t * 3 + k * 23) % 33; c.Blend(x, y, 0xE0F0F0, 0.7); c.Blend(x, y - 1, 0xE0F0F0, 0.35); } // drips from awnings
+            for (int k = 0; k < 9 * more; k++) { int x = 20 + k * 53, y = 163 + (t * 3 + k * 23) % 33; c.Blend(x, y, 0xE0F0F0, 0.7); c.Blend(x, y - 1, 0xE0F0F0, 0.35); } // drips from awnings
         }
 
         static void Person(Canvas c, double at, int t)
@@ -95,7 +98,7 @@ namespace PixelDesk
 
         static void Auto(Canvas c, double at, int t)
         {
-            if (at > Canvas.W + 60) return;
+            if (at > c.Width + 60) return;
             c.Layer = Traffic;
             int x = (int)at, y = 232, bob = t / 3 % 2;
             string[] body = {

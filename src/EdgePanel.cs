@@ -3,8 +3,8 @@ using System;
 namespace PixelDesk
 {
     /// <summary>
-    /// A panel that floats at the top edge, over other windows.
-    /// It is open while the desktop is empty. When a window is open it collapses; dots at the edge bring it back. It is off while something is fullscreen.
+    /// A panel that floats at the top edge of the screen that the user went to last, over other windows.
+    /// It is open while that screen is empty. When a window is open it collapses; dots at the edge bring it back. It is off while something is fullscreen.
     /// </summary>
     abstract class EdgePanel : Window
     {
@@ -28,6 +28,7 @@ namespace PixelDesk
         Shape shape = Shape.Off;
         bool resting, ignoreUntilLeft;
         int scale;
+        Pt spot; // a point on the panel's screen; it stays right when screens are added or removed
 
         protected EdgePanel(string title, PanelView view)
         {
@@ -45,13 +46,31 @@ namespace PixelDesk
 
         protected bool IsOpen { get { return shape == Shape.Open && !resting; } }
 
-        /// <summary>The panel changes only when the kind of screen use changes.</summary>
-        public void Follow(ScreenUse now)
+        Display Here { get { return Native.ScreenAt(spot); } }
+
+        /// <summary>The panel changes only when the user went to another screen, or when the kind of screen use changes.</summary>
+        public void Follow(Pt to)
         {
-            if (now == use) return;
+            Display next = Native.ScreenAt(to);
+            ScreenUse now = Look(next);
+            bool moved = !next.Screen.Equals(Here.Screen);
+            spot = to;
+            if (now == use && !moved) return;
             use = now;
             Turn(use == ScreenUse.Fullscreen ? Shape.Off : use == ScreenUse.Windows ? Shape.Collapsed : Shape.Open);
         }
+
+        /// <summary>The user clicked the dots on another screen.</summary>
+        public void OpenAt(Pt to)
+        {
+            Follow(to);
+            Turn(Shape.Open);
+        }
+
+        protected virtual ScreenUse Look(Display screen) { return DesktopView.Use(screen); }
+
+        /// <summary>The user clicked the dots, or the gap beside them.</summary>
+        protected virtual void Asked() { Turn(Shape.Open); }
 
         /// <summary>No drawing while the PC is locked or the screen is off.</summary>
         public virtual void Rest() { resting = true; }
@@ -72,9 +91,10 @@ namespace PixelDesk
         void Turn(Shape next)
         {
             shape = next;
-            Rect area = Native.WorkArea;
+            Display here = Here;
+            Rect area = here.Work;
             int left = area.Left + (area.Width - StripW) / 2;
-            scale = Math.Max(1, (int)Math.Round(Native.Screen.Height / 540.0)); // half the size of a wallpaper pixel
+            scale = Math.Max(1, (int)Math.Round(here.Screen.Height / 540.0)); // half the size of a wallpaper pixel
             if (shape != Shape.Open) Closed();
             switch (shape)
             {
@@ -94,7 +114,7 @@ namespace PixelDesk
 
         Rect AtEdge(int left, int w, int h)
         {
-            return Rect.At(left, Native.WorkArea.Top, w, h);
+            return Rect.At(left, Here.Work.Top, w, h);
         }
 
         void EdgeEntered()
@@ -104,7 +124,7 @@ namespace PixelDesk
 
         void EdgeClicked()
         {
-            if (shape != Shape.Open) { Turn(Shape.Open); return; }
+            if (shape != Shape.Open) { Asked(); return; }
             ignoreUntilLeft = true; // the cursor is still at the edge, so do not show the dots straight away
             Turn(Shape.Collapsed);
         }
@@ -130,7 +150,7 @@ namespace PixelDesk
         /// <summary>Puts the picture on the screen, with a gap between it and the edge.</summary>
         Rect Present()
         {
-            Rect area = Native.WorkArea;
+            Rect area = Here.Work;
             int w = view.W * scale, h = view.H * scale;
             Rect at = Rect.At(area.Left + (area.Width - w) / 2, area.Top + Gap, w, h);
             Float(Handle, at);
@@ -160,7 +180,7 @@ namespace PixelDesk
                 case WmMouseLeave: CursorLeft(); return true;
                 case WmRightUp: OnMenu(); return true;
                 case WmLeftUp:
-                    if (shape == Shape.Dots) Turn(Shape.Open);
+                    if (shape == Shape.Dots) Asked();
                     else Clicked((short)((long)l & 0xFFFF) / scale, (short)((long)l >> 16 & 0xFFFF) / scale);
                     return true;
                 default: return false;

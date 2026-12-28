@@ -10,13 +10,16 @@ namespace PixelDesk
 
         readonly Native.WinEventProc heard; // kept here so that it is not collected while Windows still calls it
         readonly Ticker settle;
+        readonly Action<IntPtr> cameToFront;
         readonly IntPtr[] hooks;
         readonly int shellMessage = Native.RegisterWindowMessage("SHELLHOOK");
         IntPtr sizeHook, front;
 
+        /// <param name="cameToFront">Called at once with the window that the user went to.</param>
         /// <param name="changed">Called once, shortly after the last of a group of changes.</param>
-        public WindowWatch(Action changed)
+        public WindowWatch(Action<IntPtr> cameToFront, Action changed)
         {
+            this.cameToFront = cameToFront;
             heard = Heard;
             settle = new Ticker(delegate { settle.Stop(); changed(); });
             hooks = new[] { Hook(Foreground, Foreground, 0), Hook(MoveEnd, MoveEnd, 0), Hook(MinimizeStart, MinimizeEnd, 0) };
@@ -30,7 +33,7 @@ namespace PixelDesk
         void Heard(IntPtr source, uint what, IntPtr h, int part, int child, uint thread, uint time)
         {
             if (what == LocationChange && (h != front || part != 0 || child != 0)) return; // a text cursor or a button moved, not the window
-            if (what == Foreground) Follow(h);
+            if (what == Foreground) { Follow(h); cameToFront(h); }
             settle.Start(SettleMs);
         }
 

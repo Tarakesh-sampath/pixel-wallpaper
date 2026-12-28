@@ -4,7 +4,7 @@ namespace PixelDesk
 {
     enum ScreenUse { Empty, Windows, Fullscreen }
 
-    /// <summary>Measures how much of the desktop other programs' windows cover, from 0 to 1.</summary>
+    /// <summary>Measures how much of a screen other programs' windows cover, from 0 to 1.</summary>
     static class DesktopView
     {
         const int Cols = 64, Rows = 36;
@@ -26,10 +26,10 @@ namespace PixelDesk
             return (double)hit / cells.Length;
         }
 
-        /// <summary>Empty: no program's window is on the main screen. Fullscreen: the front-most window that covers the screen also covers the taskbar's place.</summary>
-        public static ScreenUse Use()
+        /// <summary>Empty: no program's window is on this screen. Fullscreen: the front-most window that covers the screen also covers the taskbar's place.</summary>
+        public static ScreenUse Use(Display on)
         {
-            Rect screen = Native.Screen, area = Native.WorkArea;
+            Rect screen = on.Screen, area = on.Work;
             bool taskbarStays = area.Height < screen.Height || area.Width < screen.Width;
             var use = ScreenUse.Empty;
             Native.EnumWindows(delegate(IntPtr h, IntPtr arg)
@@ -46,6 +46,18 @@ namespace PixelDesk
                 return false;
             }, IntPtr.Zero);
             return use;
+        }
+
+        /// <summary>Where the user went when this window came to the front: to the window, or to the cursor if it is the desktop or a taskbar, which are on every screen. False if it does not tell.</summary>
+        public static bool WentTo(IntPtr h, out Pt spot)
+        {
+            Native.GetCursorPos(out spot);
+            string cls = Native.ClassOf(h);
+            if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd") return true;
+            Rect r;
+            if (cls == "XamlExplorerHostIslandWindow" || !Counts(h) || Native.DwmGetWindowAttribute(h, DwmFrameBounds, out r, 16) != 0) return false; // the first is the Alt+Tab list
+            spot = new Pt { X = (r.Left + r.Right) / 2, Y = (r.Top + r.Bottom) / 2 };
+            return true;
         }
 
         static bool Covers(Rect r, Rect area) { return r.Left <= area.Left && r.Top <= area.Top && r.Right >= area.Right && r.Bottom >= area.Bottom; }

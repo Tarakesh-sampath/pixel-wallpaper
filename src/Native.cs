@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -17,6 +18,10 @@ namespace PixelDesk
 
     [StructLayout(LayoutKind.Sequential)]
     struct Pt { public int X, Y; }
+
+    /// <summary>One screen, and the part of it that the taskbar leaves free.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    struct Display { public int Size; public Rect Screen, Work; public int Flags; public bool Main { get { return (Flags & 1) != 0; } } }
 
     [StructLayout(LayoutKind.Sequential)]
     struct BitmapInfoHeader
@@ -149,6 +154,7 @@ namespace PixelDesk
         [DllImport("user32.dll")] public static extern IntPtr SetTimer(IntPtr h, IntPtr id, int ms, TimerProc f);
         [DllImport("user32.dll")] public static extern bool KillTimer(IntPtr h, IntPtr id);
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out Rect r);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool SystemParametersInfo(int action, int a, ref Rect r, int b);
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern bool SystemParametersInfo(int action, int a, StringBuilder s, int b);
         [DllImport("user32.dll")] public static extern bool GetCursorPos(out Pt p);
@@ -175,6 +181,35 @@ namespace PixelDesk
             if (!CreateProcess(program, new StringBuilder("\"" + program + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref info, out s)) return 0;
             CloseHandle(s.Process); CloseHandle(s.Thread);
             return s.ThreadId;
+        }
+
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Pt p, int otherwise);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool GetMonitorInfo(IntPtr monitor, ref Display d);
+
+        delegate bool MonitorProc(IntPtr monitor, IntPtr dc, ref Rect r, IntPtr arg);
+        [DllImport("user32.dll")] static extern bool EnumDisplayMonitors(IntPtr dc, IntPtr clip, MonitorProc f, IntPtr arg);
+
+        /// <summary>All screens, from left to right.</summary>
+        public static List<Display> Screens()
+        {
+            var all = new List<Display>();
+            EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, delegate(IntPtr m, IntPtr dc, ref Rect r, IntPtr arg)
+            {
+                var d = new Display();
+                d.Size = Marshal.SizeOf(d);
+                if (GetMonitorInfo(m, ref d)) all.Add(d);
+                return true;
+            }, IntPtr.Zero);
+            all.Sort(delegate(Display a, Display b) { return a.Screen.Left != b.Screen.Left ? a.Screen.Left.CompareTo(b.Screen.Left) : a.Screen.Top.CompareTo(b.Screen.Top); });
+            return all;
+        }
+
+        /// <summary>The screen at this point, or the main one if there is none, for example after it was unplugged.</summary>
+        public static Display ScreenAt(Pt p)
+        {
+            var d = new Display();
+            d.Size = Marshal.SizeOf(d);
+            return GetMonitorInfo(MonitorFromPoint(p, 1), ref d) ? d : new Display { Screen = Screen, Work = WorkArea };
         }
 
         public static Rect Screen { get { return Rect.At(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); } }

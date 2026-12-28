@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -61,7 +62,7 @@ namespace PixelDesk
                 {
                     Directory.CreateDirectory(folder);
                     if (what == TurnOff) PutBack();
-                    else { if (!On) Remember(); use(Draw(chosen())); }
+                    else { if (!On) Remember(); Show(chosen()); }
                 }
                 catch (Exception e) { File.WriteAllText(Path.Combine(folder, "error.txt"), DateTime.Now + " " + e); } // no window to show it in
                 finally { turn.ReleaseMutex(); }
@@ -87,29 +88,40 @@ namespace PixelDesk
             File.Delete(original);
         }
 
-        /// <summary>One frame of the scene, enlarged by a whole number and cropped evenly, just as the wallpaper is.</summary>
-        string Draw(Scene scene)
+        /// <summary>One frame of the scene. If it runs across all screens, each screen gets its own part as desktop picture.</summary>
+        void Show(Scene scene)
         {
+            List<Display> screens = Native.Screens();
             var player = new ScenePlayer();
-            player.Load(scene);
+            player.Load(scene, screens.Count);
             player.Step(moment);
-            Rect screen = Native.Screen;
+            bool parts = scene.Spans && screens.Count > 1;
+            for (int i = 0; i < screens.Count; i++)
+            {
+                if (!screens[i].Main && !(parts && this == Desktop)) continue;
+                string file = Path.Combine(folder, scene.Name + (parts ? " " + (i + 1) + " of " + screens.Count : "") + ".png"); // a name per picture, because Windows may not notice new contents in the same file
+                Save(player, i, screens[i].Screen, file);
+                if (parts && this == Desktop) DesktopPictures.Set(screens[i].Screen, file); else use(file);
+            }
+        }
+
+        /// <summary>Enlarged by a whole number and cropped evenly, just as the wallpaper is.</summary>
+        static void Save(ScenePlayer player, int number, Rect screen, string file)
+        {
             int scale = Math.Max((screen.Width + Canvas.W - 1) / Canvas.W, (screen.Height + Canvas.H - 1) / Canvas.H), left = (Canvas.W * scale - screen.Width) / 2, top = (Canvas.H * scale - screen.Height) / 2;
-            string file = Path.Combine(folder, scene.Name + ".png"); // a name per scene, because Windows may not notice new contents in the same file
             using (var picture = new Bitmap(screen.Width, screen.Height, PixelFormat.Format32bppRgb))
             {
                 BitmapData data = picture.LockBits(new Rectangle(0, 0, screen.Width, screen.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
                 var row = new int[screen.Width];
                 for (int y = 0; y < screen.Height; y++)
                 {
-                    int from = (y + top) / scale * Canvas.W;
+                    int from = (y + top) / scale * player.Width + player.PartOf(number);
                     for (int x = 0; x < row.Length; x++) row[x] = (int)player.Pixels[from + (x + left) / scale];
                     Marshal.Copy(row, 0, IntPtr.Add(data.Scan0, y * data.Stride), row.Length);
                 }
                 picture.UnlockBits(data);
                 picture.Save(file, ImageFormat.Png);
             }
-            return file;
         }
 
         static string DesktopNow() { return Native.DesktopPicture; }
@@ -133,6 +145,33 @@ namespace PixelDesk
             for (int i = 0; work.Status == AsyncStatus.Started && i < LongestWaitMs / 20; i++) Thread.Sleep(20);
             if (work.Status == AsyncStatus.Error) throw work.ErrorCode;
             if (work.Status != AsyncStatus.Completed) throw new TimeoutException("Windows did not answer about the lock screen");
+        }
+    }
+
+    /// <summary>Windows' desktop picture for one screen at a time.</summary>
+    static class DesktopPictures
+    {
+        [ComImport, Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")] class Maker { }
+
+        [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IDesktopWallpaper // only the first functions; their order is Windows'
+        {
+            void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string screen, [MarshalAs(UnmanagedType.LPWStr)] string file);
+            [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string screen);
+            [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint index);
+            uint GetMonitorDevicePathCount();
+            [PreserveSig] int GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string screen, out Rect at);
+        }
+
+        public static void Set(Rect screen, string file)
+        {
+            var all = (IDesktopWallpaper)new Maker();
+            for (uint i = 0; i < all.GetMonitorDevicePathCount(); i++)
+            {
+                string name = all.GetMonitorDevicePathAt(i);
+                Rect at;
+                if (all.GetMonitorRECT(name, out at) == 0 && at.Equals(screen)) all.SetWallpaper(name, file); // screens that are switched off have no place
+            }
         }
     }
 }
