@@ -5,6 +5,19 @@ namespace PixelDesk
     /// <summary>Drawing pieces that several scenes share.</summary>
     static class Kit
     {
+        public static int Screens(Canvas c) { return c.Width / Canvas.W; }
+
+        /// <summary>For ground shaped for one screen: every second screen gets its mirror image, so the ground meets where the screens meet.</summary>
+        public static double Fold(Canvas c, double x)
+        {
+            if (c.Width == Canvas.W) return x;
+            double m = (x % (2 * Canvas.W) + 2 * Canvas.W) % (2 * Canvas.W);
+            return m <= Canvas.W ? m : 2 * Canvas.W - m;
+        }
+
+        /// <summary>Where a thing that stands at x on the first screen stands on screen s, on the ground made by Fold.</summary>
+        public static double Place(int s, double x) { return s * Canvas.W + (s % 2 == 0 ? x : Canvas.W - x); }
+
         public static void Sky(Canvas c, int[] ramp, double horizon, double curve)
         {
             for (int y = 0; y < Canvas.H; y++)
@@ -13,7 +26,7 @@ namespace PixelDesk
 
         public static void Stars(Canvas c, int count, int seed, int depth, int t, double bright)
         {
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < count * Screens(c); i++)
             {
                 int x = (int)(Canvas.Hash(i, seed) * c.Width), y = (int)(Canvas.Hash(i, seed + 1) * depth);
                 c.Add(x, y, 0xD8E4FF, bright * (0.45 + 0.4 * Math.Sin(t * 0.06 + i * 2.1)) * (1 - 0.8 * y / depth));

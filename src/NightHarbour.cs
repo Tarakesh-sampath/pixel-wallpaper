@@ -11,18 +11,23 @@ namespace PixelDesk
         static readonly int[] stone = { 0x10142C, 0x1C2340, 0x2C3654, 0x46536E, 0x6C7C92 };
         static readonly int[] walls = { 0x3A4468, 0x4B3F62, 0x34506A, 0x5A4A5E, 0x2E3F62 };
         static readonly int[] roofs = { 0x2A2146, 0x3B2440, 0x1E2C4C, 0x402B3C };
-        static readonly int[] lamps = { 238, 306, 374, 442 };
+        const int QuayStart = 206, FirstLamp = 238, LampGap = 68;
         static readonly CloudStrip clouds = new CloudStrip(60, 84, 0.46, 31);
 
         public override string Name { get { return "Night harbour"; } }
+        public override bool Spans { get { return true; } }
+
+        /// <summary>On one screen the quay runs out of the picture. Across several it ends at a lighthouse.</summary>
+        static int QuayEnd(Canvas c) { return c.Width == Canvas.W ? c.Width : c.Width - 150; }
 
         public override void DrawStill(Canvas c)
         {
+            int screens = Kit.Screens(c), end = QuayEnd(c);
             c.Layer = Sky;
-            for (int y = 0; y < Canvas.H; y++) for (int x = 0; x < Canvas.W; x++) c.Set(x, y, Canvas.Tone(sky, Math.Pow(y / 152.0, 1.3), x, y));
-            for (int i = 0; i < 170; i++)
+            for (int y = 0; y < Canvas.H; y++) for (int x = 0; x < c.Width; x++) c.Set(x, y, Canvas.Tone(sky, Math.Pow(y / 152.0, 1.3), x, y));
+            for (int i = 0; i < 170 * screens; i++)
             {
-                int x = (int)(Canvas.Hash(i, 71) * Canvas.W), y = (int)(Canvas.Hash(i, 72) * 118);
+                int x = (int)(Canvas.Hash(i, 71) * c.Width), y = (int)(Canvas.Hash(i, 72) * 118);
                 c.Blend(x, y, 0xC8DCFF, (0.2 + 0.5 * Canvas.Hash(i, 73)) * (1 - y / 130.0));
             }
             c.Glow(MoonX, MoonY, 62, 0x6C94C8, 0.42);
@@ -36,32 +41,35 @@ namespace PixelDesk
             Hills(c, 142, 46, 24, 0x1C2F56, 9);
             for (int i = 0; i < 26; i++) c.Set((int)(Canvas.Hash(i, 81) * 210), 140 + (int)(Canvas.Hash(i, 82) * 9), Canvas.Hash(i, 83) > 0.3 ? 0xFFC66E : 0xFFE9B0);
 
+            if (screens > 1) for (int i = 0; i < 16; i++) c.Set(end + (int)(Canvas.Hash(i, 84) * 150), 140 + (int)(Canvas.Hash(i, 85) * 9), Canvas.Hash(i, 86) > 0.3 ? 0xFFC66E : 0xFFE9B0);
+
             c.Layer = Shore;
-            Houses(c);
-            for (int x = 206; x < Canvas.W; x++)
+            Houses(c, screens > 1 ? end - 52 : c.Width);
+            for (int x = QuayStart; x < end; x++)
                 for (int y = 145; y < Water + 3; y++)
                     c.Set(x, y, Canvas.Tone(stone, y == 145 ? 0.85 : 0.5 - (y - 145) * 0.05 - ((x + y / 3 % 2 * 5) % 10 == 0 || y % 3 == 0 ? 0.16 : 0), x, y));
-            foreach (int x in lamps) Lamp(c, x, 145, 17);
+            for (int x = FirstLamp; x < end - 10; x += LampGap) Lamp(c, x, 145, 17);
+            if (screens > 1) Lighthouse(c, end - 16);
 
             c.Layer = Sea; // the water itself is redrawn every frame; this marks where it is
-            for (int y = Water; y < Canvas.H; y++) for (int x = 0; x < (y < Water + 3 ? 206 : Canvas.W); x++) c.Set(x, y, 0x16284C);
+            for (int y = Water; y < Canvas.H; y++) for (int x = 0; x < c.Width; x++) if (y >= Water + 3 || x < QuayStart || x >= end) c.Set(x, y, 0x16284C);
             c.Layer = Pier;
             DrawPier(c);
         }
 
         static void Hills(Canvas c, int baseY, double size, double height, int rgb, int seed)
         {
-            for (int x = 0; x < Canvas.W; x++)
+            for (int x = 0; x < c.Width; x++)
             {
                 double top = baseY - Canvas.Rough(x / size + seed, seed) * height;
                 for (int y = (int)top; y < Water; y++) c.Set(x, y, y == (int)top && x > MoonX - 60 && x < MoonX + 150 ? Canvas.Mix(rgb, 0x86A8CC, 0.35) : rgb);
             }
         }
 
-        static void Houses(Canvas c)
+        static void Houses(Canvas c, int end)
         {
             int x = 214;
-            for (int k = 0; x < Canvas.W; k++)
+            for (int k = 0; x < end; k++)
             {
                 int w = 22 + (int)(Canvas.Hash(k, 91) * 16), h = 26 + (int)(Canvas.Hash(k, 92) * 26), top = 145 - h;
                 int wall = walls[k % walls.Length], roof = roofs[(k * 3 + 1) % roofs.Length], peak = w / 2;
@@ -83,6 +91,18 @@ namespace PixelDesk
                 c.Box(x + w / 2 - 2, 137, 5, 8, 0x1C1630); c.Box(x + w / 2 - 1, 138, 3, 2, 0xE8A050);
                 x += w + (Canvas.Hash(k, 94) > 0.7 ? 5 : 0);
             }
+        }
+
+        static void Lighthouse(Canvas c, int x)
+        {
+            for (int j = 0; j < 62; j++)
+            {
+                int half = 9 - j / 13;
+                for (int i = -half; i <= half; i++) c.Set(x + i, 145 - j, i < -half + 2 ? 0xC8D0DC : i > half / 2 ? 0x4A4664 : j / 12 % 2 == 0 ? 0x8C98AC : 0x9A4650);
+            }
+            c.Box(x - 7, 81, 15, 2, 0x2C2A44); c.Box(x - 4, 73, 9, 8, 0xFFE2A0); c.Box(x - 4, 73, 1, 8, 0x2C2A44); c.Box(x + 4, 73, 1, 8, 0x2C2A44);
+            for (int j = 0; j < 4; j++) c.Box(x - 5 + j, 72 - j, 11 - j * 2, 1, 0x9A4650);
+            c.Box(x - 2, 136, 5, 9, 0x1C1630);
         }
 
         static void Lamp(Canvas c, int x, int foot, int height)
@@ -123,19 +143,26 @@ namespace PixelDesk
         public override void DrawMoving(Canvas c, Canvas still, int t)
         {
             c.Layer = Sky;
-            for (int i = 0; i < 24; i++)
+            for (int i = 0; i < 24 * Kit.Screens(c); i++)
             {
-                int x = (int)(Canvas.Hash(i, 71) * Canvas.W), y = (int)(Canvas.Hash(i, 72) * 118);
+                int x = (int)(Canvas.Hash(i, 71) * c.Width), y = (int)(Canvas.Hash(i, 72) * 118);
                 if ((x - MoonX) * (x - MoonX) + (y - MoonY) * (y - MoonY) > 300) c.Add(x, y, 0xD8E8FF, 0.4 + 0.4 * Math.Sin(t * 0.08 + i * 1.7));
             }
             clouds.Draw(c, 24, t * 0.07, 0x5A7CAA, 0x24386A, 0.55);
             c.Layer = Shore;
-            foreach (int x in lamps) c.Glow(x, 126, 19, 0xFFB860, 0.42 + 0.03 * Math.Sin(t * 0.17 + x));
+            for (int x = FirstLamp; x < QuayEnd(c) - 10; x += LampGap) c.Glow(x, 126, 19, 0xFFB860, 0.42 + 0.03 * Math.Sin(t * 0.17 + x));
             DrawSea(c, still, t);
             c.Layer = Boats;
             Sailboat(c, 196, 171, t);
             FishingBoat(c, 306, 206, t);
             Rowboat(c, 196, 238, t);
+            for (int s = 1; s < Kit.Screens(c); s++) FishingBoat(c, s * Canvas.W + 236, 212, t + s * 53);
+            if (Kit.Screens(c) > 1) // one boat sails across all screens, and the lighthouse turns
+            {
+                Sailboat(c, (int)(t * 0.2 % (c.Width + 80)) - 40, 184, t + 90);
+                c.Layer = Shore;
+                c.Glow(QuayEnd(c) - 16, 77, 22 + 16 * Math.Max(0, Math.Sin(t * 0.05)), 0xFFE2A0, 0.35 + 0.4 * Math.Max(0, Math.Sin(t * 0.05)));
+            }
             c.Layer = Pier;
             c.Glow(118, 188, 34, 0xFFB860, 0.46 + 0.03 * Math.Sin(t * 0.21));
         }
@@ -144,6 +171,7 @@ namespace PixelDesk
         static void DrawSea(Canvas c, Canvas still, int t)
         {
             c.Layer = Sea;
+            int lastLamp = (QuayEnd(c) - 11 - FirstLamp) / LampGap;
             for (int y = Water; y < Canvas.H; y++)
             {
                 double near = (y - Water) / 118.0;
@@ -151,22 +179,20 @@ namespace PixelDesk
                 double row = Math.Sin(y * 0.8 - t * 0.09) * (1 + near * 4), fade = 0.34 + near * 0.34;
                 double path = 9 + near * 44, down = y - Water, v = down * 0.62 - down * down * 0.0015; // waves get taller towards the viewer
                 var waveRow = new NoiseRow(v - t * 0.045);
-                for (int x = 0; x < Canvas.W; x++)
+                for (int x = 0; x < c.Width; x++)
                 {
                     if (!c.Shows(x, y)) continue;
                     double wave = waveRow.At(x * 0.052 + t * 0.012);
-                    int sx = Math.Max(0, Math.Min(Canvas.W - 1, (int)(x + row + (wave - 0.5) * (5 + near * 14))));
+                    int sx = Math.Max(0, Math.Min(c.Width - 1, (int)(x + row + (wave - 0.5) * (5 + near * 14))));
                     int rgb = Canvas.Mix(still.Get(sx, from), 0x0C1A3C, fade);
                     if (wave > 0.7) rgb = Canvas.Mix(rgb, 0x5C86B4, 0.32);
                     else if (wave < 0.24) rgb = Canvas.Mix(rgb, 0x060C24, 0.35);
                     double moon = 1 - Math.Abs(x - MoonX - row) / path;
                     if (moon > 0 && wave * 0.75 + moon * 0.36 > 0.62) rgb = Canvas.Mix(rgb, 0xDCE8E0, wave > 0.62 ? 0.85 : 0.42);
-                    foreach (int lamp in lamps)
-                    {
-                        double d = 1 - Math.Abs(x - lamp - row * 1.3) / (3 + near * 9);
-                        if (d > 0 && y < 232 && wave + d * 0.3 > 0.66) rgb = Canvas.Mix(rgb, 0xFFC070, 0.62 * (1 - near));
-                    }
-                    c.Put(y * Canvas.W + x, rgb);
+                    int lamp = FirstLamp + LampGap * Math.Max(0, Math.Min(lastLamp, (int)Math.Round((x - row * 1.3 - FirstLamp) / LampGap))); // reflections are far narrower than the gap, so only the nearest lamp counts
+                    double d = 1 - Math.Abs(x - lamp - row * 1.3) / (3 + near * 9);
+                    if (d > 0 && y < 232 && wave + d * 0.3 > 0.66) rgb = Canvas.Mix(rgb, 0xFFC070, 0.62 * (1 - near));
+                    c.Put(y * c.Width + x, rgb);
                 }
             }
         }

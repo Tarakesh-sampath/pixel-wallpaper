@@ -53,7 +53,7 @@ Your scene is saved in `scene.txt` and your to-dos in `todo.txt`, beside the pro
 | While frozen | Each check doubles the wait before the next: 1, 2, 4, 8, 16, 32, then 60 seconds |
 | Locked or screen off | No checks until Windows reports a change |
 
-With more than one screen, the scene shows on all of them, and only a screen that is more than 90% covered stands still. Monsoon street is one wide street across all screens.
+With more than one screen, the scene shows on all of them, and only a screen that is more than 90% covered stands still. Every scene is then one wide picture: trains, boats and planes cross from one screen to the next.
 
 ## When the bar shows
 
@@ -61,7 +61,7 @@ With more than one screen, the bar is on the one where you last clicked the desk
 
 | On that screen | The bar |
 |---|---|
-| Empty desktop | Open |
+| Empty desktop | Open. Click the gap above it to collapse it. It then stays collapsed on that screen until you click the three dots |
 | Any window open | Collapsed. Move the cursor to the middle of the top edge and three dots appear. Click them, or the gap beside them, to open it; click the gap again to collapse it |
 | Something fullscreen | Off |
 

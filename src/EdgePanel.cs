@@ -1,10 +1,11 @@
 using System;
+using System.Collections.Generic;
 
 namespace PixelDesk
 {
     /// <summary>
     /// A panel that floats at the top edge of the screen that the user went to last, over other windows.
-    /// It is open while that screen is empty. When a window is open it collapses; dots at the edge bring it back. It is off while something is fullscreen.
+    /// It opens when that screen becomes empty and collapses when a window opens. A click in the gap above it collapses it until the user clicks the dots at the edge. It is off while something is fullscreen.
     /// </summary>
     abstract class EdgePanel : Window
     {
@@ -24,6 +25,7 @@ namespace PixelDesk
 
         readonly PanelView view;
         readonly EdgeStrip edge;
+        readonly List<Rect> closedByHand = new List<Rect>(); // screens where the user closed the panel; it stays closed there until they click the dots
         ScreenUse use = ScreenUse.Fullscreen;
         Shape shape = Shape.Off;
         bool resting, ignoreUntilLeft;
@@ -57,20 +59,26 @@ namespace PixelDesk
             spot = to;
             if (now == use && !moved) return;
             use = now;
-            Turn(use == ScreenUse.Fullscreen ? Shape.Off : use == ScreenUse.Windows ? Shape.Collapsed : Shape.Open);
+            Turn(use == ScreenUse.Fullscreen ? Shape.Off : use == ScreenUse.Windows || closedByHand.Contains(next.Screen) ? Shape.Collapsed : Shape.Open);
         }
 
         /// <summary>The user clicked the dots on another screen.</summary>
         public void OpenAt(Pt to)
         {
             Follow(to);
+            OpenByHand();
+        }
+
+        void OpenByHand()
+        {
+            closedByHand.Remove(Here.Screen);
             Turn(Shape.Open);
         }
 
         protected virtual ScreenUse Look(Display screen) { return DesktopView.Use(screen); }
 
         /// <summary>The user clicked the dots, or the gap beside them.</summary>
-        protected virtual void Asked() { Turn(Shape.Open); }
+        protected virtual void Asked() { OpenByHand(); }
 
         /// <summary>No drawing while the PC is locked or the screen is off.</summary>
         public virtual void Rest() { resting = true; }
@@ -84,8 +92,7 @@ namespace PixelDesk
             if (!IsOpen) return;
             Draw();
             Rect at = Present();
-            if (use == ScreenUse.Windows) edge.Put(AtEdge(at.Left, at.Width, Gap)); // click here to collapse
-            else edge.Off();
+            edge.Put(AtEdge(at.Left, at.Width, Gap)); // click here to collapse
         }
 
         void Turn(Shape next)
@@ -126,6 +133,7 @@ namespace PixelDesk
         {
             if (shape != Shape.Open) { Asked(); return; }
             ignoreUntilLeft = true; // the cursor is still at the edge, so do not show the dots straight away
+            if (!closedByHand.Contains(Here.Screen)) closedByHand.Add(Here.Screen);
             Turn(Shape.Collapsed);
         }
 

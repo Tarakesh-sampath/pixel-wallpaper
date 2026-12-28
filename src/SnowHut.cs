@@ -5,35 +5,52 @@ namespace PixelDesk
     /// <summary>A log hut in the mountains at blue hour, with falling snow and chimney smoke.</summary>
     sealed class SnowHut : Scene
     {
-        const int HutX = 268, HutY = 214;
+        const int HutX = 268, HutY = 214, TreeX = 236, TreeFoot = 236, TreeHeight = 78;
         const byte Sky = 1, Peaks = 2, Forest = 4, Hill = 6, Front = 10;
         static readonly int[] sky = { 0x1C2C5C, 0x2C4478, 0x486494, 0x7488B0, 0xA8A8C4, 0xE0BEC0 };
         static readonly int[] snow = { 0x4A6494, 0x6884B0, 0x90A8CC, 0xBCCCE4, 0xE8F0F8 };
 
         public override string Name { get { return "Snowy hut"; } }
+        public override bool Spans { get { return true; } }
 
         static double HillTop(double x) { return 206 - 16 * Math.Exp(-Math.Pow((x - 90) / 90, 2)) + 5 * Math.Sin(x * 0.016) - 8 * Math.Exp(-Math.Pow((x - 440) / 60, 2)); }
         static double FrontTop(double x) { return 250 - 18 * Math.Exp(-Math.Pow((x - 30) / 90, 2)) - 22 * Math.Exp(-Math.Pow((x - 470) / 90, 2)); }
 
+        static double HillAt(Canvas c, double x) { return HillTop(Kit.Fold(c, x)); }
+
         public override void DrawStill(Canvas c)
         {
+            int screens = Kit.Screens(c);
             c.Layer = Sky;
             Kit.Sky(c, sky, 158, 1.1);
             c.Layer = Peaks;
             Peak(c, 372, 40, 1.05, 0); Peak(c, 120, 52, 1.2, 1); Peak(c, 236, 78, 1.35, 2); Peak(c, 474, 74, 1.2, 3); Peak(c, 12, 84, 1.4, 4);
+            for (int s = 1; s < screens; s++) { int o = s * Canvas.W; Peak(c, o + 214, 46, 1.1, 5); Peak(c, o + 400, 62, 1.2, 6); Peak(c, o + 96, 76, 1.3, 7); Peak(c, o + 316, 88, 1.4, 8); Peak(c, o + 474, 82, 1.3, 9); }
             c.Layer = 3;
-            for (int k = 0; k < 64; k++) Pine(c, k * 7.7 + Canvas.Hash(k, 1) * 5, 192 + (int)(Canvas.Hash(k, 2) * 6), 24 + (int)(Canvas.Hash(k, 3) * 18), 0x3C5888, 0x7C94BC);
+            for (int k = 0; k < 64 * screens; k++) Pine(c, k * 7.7 + Canvas.Hash(k, 1) * 5, 192 + (int)(Canvas.Hash(k, 2) * 6), 24 + (int)(Canvas.Hash(k, 3) * 18), 0x3C5888, 0x7C94BC);
             c.Layer = Forest;
-            for (int k = 0; k < 24; k++) if (k < 9 || k > 15) Pine(c, k * 20.5 + Canvas.Hash(k, 4) * 9, 208, 44 + (int)(Canvas.Hash(k, 5) * 24), 0x1E3860, 0x90A8CC);
+            for (int k = 0; k < 24 * screens; k++) if (k < 9 || k > 15) Pine(c, k * 20.5 + Canvas.Hash(k, 4) * 9, 208, 44 + (int)(Canvas.Hash(k, 5) * 24), 0x1E3860, 0x90A8CC);
             c.Layer = Hill;
-            Snow(c, HillTop, 1);
+            Snow(c, x => HillAt(c, x), 1);
             Hut(c);
             for (int k = 0; k < 13; k++) { int x = 66 + k * 12, y = (int)HillTop(x) + 9; c.Box(x, y - 9, 3, 11, 0x4A3A50); c.Box(x, y - 11, 3, 2, 0xE8F0F8); if (k < 12) c.Line(x + 3, y - 5, x + 12, (int)HillTop(x + 12) + 4, 0x5C485C); }
             Snowman(c, 214, 224);
+            for (int s = 1; s < screens; s++) // a clearing with deer and a lit tree
+            {
+                int o = s * Canvas.W;
+                Pine(c, o + TreeX, TreeFoot, TreeHeight, 0x1E4850, 0xD0DCEC);
+                Deer(c, o + 128, 226, false); Deer(c, o + 154, 233, true); Deer(c, o + 338, 230, true);
+                for (int k = 0; k < 4; k++) { c.Disc(o + 282 + k * 7, 236, 3, 0x6E4A4A); c.Disc(o + 282 + k * 7, 236, 1.5, 0xB8907C); if (k < 3) { c.Disc(o + 285 + k * 7, 230, 3, 0x5C4048); c.Disc(o + 285 + k * 7, 230, 1.5, 0xA8806C); } }
+                c.Box(o + 281, 226, 21, 2, 0xE8F0F8);
+            }
             for (int y = 216; y < 262; y++) { double w = 4 + (y - 214) * 0.24, mid = 284 - (y - 214) * 0.5 + Math.Sin(y * 0.09) * 7; for (int i = (int)-w; i <= w; i++) c.Blend((int)mid + i, y, 0x7C94BC, Math.Abs(i) > w - 2 ? 0.25 : (y + (int)(i * 0.5)) % 6 < 2 ? 0.75 : 0.45); } // trodden path
             c.Layer = Front;
-            Snow(c, FrontTop, 2);
-            Pine(c, 28, 262, 128, 0x142848, 0xBCCCE4); Pine(c, 66, 268, 92, 0x142848, 0xBCCCE4); Pine(c, 446, 266, 140, 0x142848, 0xBCCCE4); Pine(c, 410, 270, 82, 0x142848, 0xBCCCE4);
+            Snow(c, x => FrontTop(Kit.Fold(c, x)), 2);
+            for (int s = 0; s < screens; s++)
+            {
+                Pine(c, Kit.Place(s, 28), 262, 128, 0x142848, 0xBCCCE4); Pine(c, Kit.Place(s, 66), 268, 92 - s * 8, 0x142848, 0xBCCCE4);
+                Pine(c, Kit.Place(s, 446), 266, 140 - s * 26, 0x142848, 0xBCCCE4); Pine(c, Kit.Place(s, 410), 270, 82 + s * 9, 0x142848, 0xBCCCE4);
+            }
         }
 
         static void Peak(Canvas c, int px, int py, double steep, int seed)
@@ -55,7 +72,7 @@ namespace PixelDesk
 
         static void Snow(Canvas c, Func<double, double> top, int seed)
         {
-            for (int x = 0; x < Canvas.W; x++)
+            for (int x = 0; x < c.Width; x++)
             {
                 double edge = top(x), slope = top(x + 4) - top(x - 4);
                 for (int y = (int)edge; y < Canvas.H; y++) c.Set(x, y, Canvas.Tone(snow, 0.74 - slope * 0.045 - (y - edge) * 0.005 + (Canvas.Rough(x * 0.03 + seed * 4, y * 0.09) - 0.5) * 0.5 + (y - edge < 2 ? 0.2 : 0), x, y));
@@ -90,6 +107,22 @@ namespace PixelDesk
             for (int k = 0; k < 14; k++) { double a = k * Math.PI / 7; c.Set((int)(HutX + 36.5 + Math.Cos(a) * 3.5), (int)(HutY - 15 + Math.Sin(a) * 3.5), k % 4 == 0 ? 0xE04848 : 0x3C7C58); } // wreath
         }
 
+        static void Deer(Canvas c, int x, int foot, bool flip)
+        {
+            string[] deer = {
+                "b.b..........", ".bb..........", "aab..........", "aaa..........", "..aa.........", "..aaaaaaaaaw.", "..aaaaaaaaaa.", "...aaaaaaaaa.", "...dwwwwwwda.", "...d.a..d..a.", "...d.a..d..a.", "...d.a..d..a." };
+            Kit.Stamp(c, x, foot - deer.Length + 1, deer, "abdw", new[] { 0x8C6458, 0x4A3444, 0x5C4048, 0xD8C8C4 }, flip);
+        }
+
+        /// <summary>A fox that trots over the snow from one screen to the next.</summary>
+        static void Fox(Canvas c, int t)
+        {
+            string[] fox = { ".............b.b", "...........aabab", "ww.........aaaak", ".aaa..aaaaaaaaw.", "..aaaaaaaaaaaw..", "....aaaaaaaaa..." };
+            int x = (int)(t * 0.7 % (c.Width + 900)) - 30, foot = 244 + (int)(Math.Sin(x * 0.02) * 4), step = t / 4 % 2;
+            Kit.Stamp(c, x, foot - 9 - step, fox, "abkw", new[] { 0xD8743C, 0x8C4030, 0x202438, 0xF4F0F0 }, false);
+            foreach (int leg in new[] { 5, 11 }) { c.Box(x + leg - step, foot - 3 - step, 1, 3, 0x5C3038); c.Box(x + leg + 1 + step, foot - 3 - step, 1, 3, 0x5C3038); }
+        }
+
         static void Snowman(Canvas c, int x, int foot)
         {
             c.Disc(x, foot - 6, 7, 0xBCCCE4); c.Disc(x - 1, foot - 7, 5, 0xF0F4FA); c.Disc(x, foot - 17, 5, 0xBCCCE4); c.Disc(x - 1, foot - 18, 3, 0xF0F4FA);
@@ -109,11 +142,22 @@ namespace PixelDesk
                 c.Glow(HutX + w, HutY - 14, 22, 0xFFA850, glow);
                 for (int j = 0; j < 22; j++) for (int i = -7 - j / 2; i <= 7 + j / 2; i++) c.Blend(HutX + w + i - j / 3, HutY + 2 + j, 0xFFC078, Canvas.Steps(1 - j / 22.0, 4, i + 40, j) * 0.6); // light on the snow
             }
+            for (int s = 1; s < Kit.Screens(c); s++)
+                for (int k = 0; k < 26; k++) // lights on the tree
+                {
+                    int up = 8 + k * 64 / 26, x = s * Canvas.W + TreeX + (int)(Math.Sin(k * 2.3) * (TreeHeight - up) * 0.19);
+                    int rgb = new[] { 0xFF6058, 0xFFD060, 0x60D8F0, 0xF080D0 }[k % 4];
+                    bool on = Math.Sin(t * 0.07 + k * 1.7) > -0.4;
+                    c.Set(x, TreeFoot - up, on ? rgb : 0x3C4468);
+                    if (on) c.Glow(x, TreeFoot - up, 5, rgb, 0.4);
+                }
+            for (int s = 1; s < Kit.Screens(c); s++) { int x = s * Canvas.W + TreeX, y = TreeFoot - TreeHeight; c.Box(x - 1, y - 2, 3, 3, 0xFFE890); c.Set(x, y - 3, 0xFFE890); c.Glow(x, y - 1, 12, 0xFFD070, 0.6); }
+            if (c.Width > Canvas.W) Fox(c, t);
             c.Layer = 255;
-            for (int k = 0; k < 260; k++)
+            for (int k = 0; k < 260 * Kit.Screens(c); k++)
             {
                 int d = k % 3;
-                double fall = (Canvas.Hash(k, 71) * 290 + t * (0.45 + d * 0.38)) % 290, x = (Canvas.Hash(k, 72) * 500 + t * (0.12 + d * 0.1) + Math.Sin(t * 0.03 + k) * (3 + d * 2)) % 500 - 10;
+                double fall = (Canvas.Hash(k, 71) * 290 + t * (0.45 + d * 0.38)) % 290, x = (Canvas.Hash(k, 72) * (c.Width + 20) + t * (0.12 + d * 0.1) + Math.Sin(t * 0.03 + k) * (3 + d * 2)) % (c.Width + 20) - 10;
                 c.Blend((int)x, (int)fall - 10, 0xF4F8FF, 0.45 + d * 0.22);
                 if (d == 2 && k % 2 == 0) { c.Blend((int)x + 1, (int)fall - 10, 0xF4F8FF, 0.7); c.Blend((int)x, (int)fall - 9, 0xF4F8FF, 0.7); c.Blend((int)x + 1, (int)fall - 9, 0xC8D8F0, 0.7); }
             }
