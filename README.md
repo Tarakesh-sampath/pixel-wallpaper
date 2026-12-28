@@ -4,6 +4,8 @@ Twelve original pixel-art wallpapers for Windows, and one small bar at the top f
 
 The wallpaper moves only when you can see the desktop and the PC is quiet. When you work or play, it becomes a still picture and gets out of the way.
 
+**[See it move on the website](https://tarakesh-sampath.github.io/pixel-wallpaper/)**
+
 ![The twelve scenes](preview/all-12.png)
 
 ## What you get
@@ -13,7 +15,7 @@ The wallpaper moves only when you can see the desktop and the PC is quiet. When 
 - **The Windows taskbar can slide away:** one click in the menu switches Windows' own auto-hide on or off.
 - **Pixel-art desktop icons:** gives the shortcuts on your desktop pixel-art icons. Copies of the old shortcuts are kept in `icons\originals`.
 - **Light use:** about 21 MB of memory reserved, and about 2 MB of RAM in use while frozen. Measured on one Windows 11 laptop.
-- **Nothing to install:** it builds with the C# compiler that comes with Windows. It makes no internet requests by itself and never changes your Windows wallpaper setting.
+- **Nothing to install:** it builds with the C# compiler that comes with Windows. It makes no internet requests by itself, and changes your Windows wallpaper only if you switch on "Scene while Windows starts".
 
 ![The bar, and the bar with its to-do list open](preview/bar.png)
 
