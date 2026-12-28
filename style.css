@@ -120,3 +120,4 @@ footer { padding: 2.5rem var(--side); display: flex; flex-wrap: wrap; gap: 1rem 
 }
 @media (max-width: 460px) { .strip { grid-template-columns: repeat(2, 1fr); } .screen figcaption { padding: .1rem .35rem; font-size: .7rem; left: 7px; bottom: 7px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+.faq .code { max-width: 40rem; margin-bottom: 1.4rem; }

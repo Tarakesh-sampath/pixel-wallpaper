@@ -81,5 +81,6 @@ for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () =
   try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
   setTimeout(() => b.textContent = 'Copy', 1600);
 };
+document.querySelector('a[href="#build"]').onclick = () => { $('build').open = true; };
 state('empty');
 choose('tea-hills');

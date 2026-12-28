@@ -115,10 +115,11 @@
   <h2>Get PixelDesk</h2>
   <p class="lead">Free. For 64-bit Windows 11. It should also run on Windows 10, but that is not tested yet.</p>
   <ol>
-    <li><h3>Download it</h3><p>Unzip it into a folder that you will keep.</p><p><a class="button" href="https://github.com/Tarakesh-sampath/pixel-wallpaper/archive/refs/heads/main.zip">Download the ZIP</a></p></li>
-    <li><h3>Build it</h3><p>Open PowerShell in that folder and run this line. It uses the compiler that comes with Windows, so there is nothing else to install.</p><div class="code"><code>powershell -ExecutionPolicy Bypass -File build.ps1</code><button data-copy>Copy</button></div></li>
-    <li><h3>Start it</h3><p>Open PixelDesk.exe, or run this line. Then go to your desktop.</p><div class="code"><code>.\PixelDesk.exe</code><button data-copy>Copy</button></div></li>
+    <li><h3>Download it</h3><p>One small ZIP file, less than 100 KB.</p><p><a class="button" href="https://github.com/Tarakesh-sampath/pixel-wallpaper/releases/latest/download/PixelDesk.zip">Download PixelDesk</a></p></li>
+    <li><h3>Unzip it</h3><p>Put the PixelDesk folder somewhere you will keep it. Your scene and to-dos are saved there too.</p></li>
+    <li><h3>Open PixelDesk.exe</h3><p>Then go to your desktop. After ten quiet seconds, the scene starts to move.</p></li>
   </ol>
+  <p class="lead">Windows may show a notice the first time, because the program is not signed. If you would rather not run a downloaded program, <a href="#build">build it yourself</a>.</p>
 </section>
 
 <section class="faq">
@@ -128,7 +129,7 @@
   <details><summary>Why is the scene not moving?</summary><p>It waits for ten quiet seconds before it starts. A screen that is more than 90% covered by windows stands still too.</p></details>
   <details><summary>Does it work with more than two screens?</summary><p>It is made for any number of screens side by side, and tested with two. Screens stacked on top of each other work, but the picture will not line up yet.</p></details>
   <details><summary>How do I remove it?</summary><p>Switch off the menu rows you turned on, choose Exit, and delete the folder. Switching the rows off first puts your own pictures and icons back.</p></details>
-  <details><summary>Why do I have to build it?</summary><p>There is no ready-made download yet. Building takes a few seconds, and you can read all of the code first.</p></details>
+  <details id="build"><summary>Can I build it myself?</summary><p>Yes. Download <a href="https://github.com/Tarakesh-sampath/pixel-wallpaper/archive/refs/heads/main.zip">the code</a>, open PowerShell in its folder and run the line below. It uses the compiler that comes with Windows, so there is nothing else to install.</p><div class="code"><code>powershell -ExecutionPolicy Bypass -File build.ps1</code><button data-copy>Copy</button></div></details>
 </section>
 </main>
 
