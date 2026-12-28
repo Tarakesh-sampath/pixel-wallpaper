@@ -16,7 +16,6 @@ namespace PixelDesk
         readonly ScenePlayer player = new ScenePlayer();
         readonly WallpaperWindow window;
         readonly DesktopBar bar;
-        readonly Taskbar taskbar;
         readonly DesktopIcons icons;
         readonly WindowWatch watch;
         readonly SystemSignals signals = new SystemSignals();
@@ -42,7 +41,6 @@ namespace PixelDesk
             Choose(Saved(scenes));
             bar = new DesktopBar(new TodoList(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "todo.txt"), Record), Record);
             signals.ReadingChanged += bar.Refresh;
-            taskbar = new Taskbar(Record);
             icons = new DesktopIcons(new[] { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory) },
                 Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "icons"), Record);
             bar.OnMenu = OpenMenu;
@@ -57,7 +55,6 @@ namespace PixelDesk
         void LookAtWindows()
         {
             if (Asleep) return;
-            taskbar.KeepHidden();
             bar.Follow(DesktopView.Use());
         }
 
@@ -80,7 +77,7 @@ namespace PixelDesk
             }
             rows.Add(new MenuRow());
             rows.Add(new MenuRow { Text = "Pause (still picture)", Checked = still, Click = delegate { still = !still; Wake("pause clicked"); } });
-            rows.Add(new MenuRow { Text = "Hide the Windows taskbar", Checked = taskbar.Hidden, Click = taskbar.Toggle });
+            rows.Add(new MenuRow { Text = "Automatically hide the taskbar", Checked = Taskbar.Hides, Click = Taskbar.Toggle });
             rows.Add(new MenuRow { Text = "Pixel-art desktop icons", Checked = icons.Applied, Click = icons.Toggle });
             rows.Add(new MenuRow { Text = "Scene on the lock screen", Checked = StillPicture.Lock.On, Click = StillPicture.Lock.Toggle });
             rows.Add(new MenuRow { Text = "Scene while Windows starts", Checked = StillPicture.Desktop.On, Click = StillPicture.Desktop.Toggle });
@@ -166,7 +163,6 @@ namespace PixelDesk
         public void Dispose()
         {
             check.Dispose(); frames.Dispose(); tray.Dispose();
-            Taskbar.GiveBack();
             watch.Dispose(); menu.Dispose(); bar.Dispose(); window.Dispose(); signals.Dispose(); refresh.Dispose(); load.Dispose();
             Record("exit");
         }

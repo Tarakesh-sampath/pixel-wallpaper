@@ -1,6 +1,6 @@
 # Pixel Wallpaper
 
-Twelve original pixel-art wallpapers for Windows, and one small bar at the top for music, clock, battery and to-dos. It can also hide the Windows taskbar, so that only the wallpaper and the bar are left.
+Twelve original pixel-art wallpapers for Windows, and one small bar at the top for music, clock, battery and to-dos.
 
 The wallpaper moves only when you can see the desktop and the PC is quiet. When you work or play, it becomes a still picture and gets out of the way.
 
@@ -10,9 +10,9 @@ The wallpaper moves only when you can see the desktop and the PC is quiet. When 
 
 - **12 scenes:** tea hills, night harbour, city rooftop, monsoon street, temple tank, palm backwaters, desert camp, snowy hut, coral reef, space station, night train and developer desk.
 - **A desktop bar:** the song playing in Spotify, a browser or another player, with previous, play and next buttons; clock and date; battery; and a to-do list.
-- **It can hide the Windows taskbar:** open apps with the Windows key, and switch windows with Alt+Tab.
+- **The Windows taskbar can slide away:** one click in the menu switches Windows' own auto-hide on or off.
 - **Pixel-art desktop icons:** gives the shortcuts on your desktop pixel-art icons. Copies of the old shortcuts are kept in `icons\originals`.
-- **Light use:** about 21 MB of memory reserved, and about 2 MB of RAM in use while frozen. While the taskbar is hidden, a sleeping safety copy reserves another 9 MB. Measured on one Windows 11 laptop.
+- **Light use:** about 21 MB of memory reserved, and about 2 MB of RAM in use while frozen. Measured on one Windows 11 laptop.
 - **Nothing to install:** it builds with the C# compiler that comes with Windows. It makes no internet requests by itself and never changes your Windows wallpaper setting.
 
 ![The bar, and the bar with its to-do list open](preview/bar.png)
@@ -36,7 +36,7 @@ To build again, exit the program first.
 | Show the scene on the lock screen, as a still picture | Right-click the bar, then "Scene on the lock screen". Choose it again to put your own picture back |
 | See the scene from the first moment after signing in | Right-click the bar, then "Scene while Windows starts". It makes a still picture of the scene your Windows wallpaper. Choose it again to put your own back |
 | Open PixelDesk when you sign in | Right-click the bar, then "Start with Windows". Switch it off there or in Task Manager. If you move the folder, switch it on again |
-| Hide the Windows taskbar | Right-click the bar, then "Hide the Windows taskbar". Choose it again, or exit, to get the taskbar back |
+| Let the Windows taskbar slide away | Right-click the bar, then "Automatically hide the taskbar". Move the mouse to the bottom of the screen to see the taskbar. Choose it again to keep the taskbar in view |
 | Change the desktop icons, or put the old ones back | Right-click the bar, then "Pixel-art desktop icons". Shortcuts shared by all users change for everyone; if Windows refuses, they are left alone |
 | Open the to-do list | Click the tick on the bar |
 | Add a to-do | Click "Click here to add", type, press Enter (10 at most) |
@@ -63,10 +63,6 @@ Your scene is saved in `scene.txt` and your to-dos in `todo.txt`, beside the pro
 
 While open, the bar redraws when the song or battery changes, when you click it, and once a minute. While collapsed or off, it draws nothing and has no timer. Without a music player, the bar shows only the clock, battery and to-do list.
 
-## Hiding the taskbar
-
-The Windows taskbar is hidden, not removed. A second, sleeping copy of PixelDesk brings it back if the program stops for any reason. If the taskbar is ever missing, start PixelDesk and exit it, or restart Windows Explorer from Task Manager.
-
 ## Code
 
 | File in `src` | Job |
@@ -83,7 +79,7 @@ The Windows taskbar is hidden, not removed. A second, sleeping copy of PixelDesk
 | `PixelMenu.cs`, `Flyout.cs` | The right-click menu; opening it, taking the keyboard, and closing |
 | `StillPicture.cs` | The still picture on the lock screen and as the Windows wallpaper, and putting the old ones back |
 | `StartUp.cs` | The start-with-Windows switch |
-| `Taskbar.cs` | Hides the Windows taskbar and brings it back |
+| `Taskbar.cs` | Switches Windows' own taskbar auto-hide |
 | `WindowWatch.cs` | Tells the bar when other windows open, close or change size |
 | `MediaLink.cs`, `TodoList.cs` | Song and buttons through Windows; the to-do file |
 | `Window.cs`, `TrayIcon.cs`, `Native.cs` | Plain Windows windows, timers, tray icon and system calls. Windows Forms did the same but cost about 12 MB |

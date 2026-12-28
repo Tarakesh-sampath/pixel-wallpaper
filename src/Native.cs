@@ -165,13 +165,6 @@ namespace PixelDesk
         struct Started { public IntPtr Process, Thread; public int ProcessId, ThreadId; }
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool CreateProcess(string program, StringBuilder line, IntPtr a, IntPtr b, bool inherit, int flags, IntPtr environment, string dir, ref StartInfo info, out Started started);
         [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
-        [StructLayout(LayoutKind.Sequential)]
-        struct StartInfoWithParent { public StartInfo Info; public IntPtr Attributes; }
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool CreateProcess(string program, StringBuilder line, IntPtr a, IntPtr b, bool inherit, int flags, IntPtr environment, string dir, ref StartInfoWithParent info, out Started started);
-        [DllImport("kernel32.dll")] static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
-        [DllImport("kernel32.dll")] static extern bool UpdateProcThreadAttribute(IntPtr list, int flags, IntPtr what, ref IntPtr value, IntPtr size, IntPtr before, IntPtr beforeSize);
-        [DllImport("kernel32.dll")] static extern void DeleteProcThreadAttributeList(IntPtr list);
-        [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
 
         /// <summary>Starts a program file without Windows' shell code, which would stay in memory. Returns its main thread's number, or 0.</summary>
         public static int Run(string program, string args)
@@ -182,31 +175,6 @@ namespace PixelDesk
             if (!CreateProcess(program, new StringBuilder("\"" + program + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, 0, IntPtr.Zero, null, ref info, out s)) return 0;
             CloseHandle(s.Process); CloseHandle(s.Thread);
             return s.ThreadId;
-        }
-
-        /// <summary>Like Run, but Windows treats the new program as started by the owner of the given window, so it is not closed together with this one.</summary>
-        public static bool RunUnder(IntPtr window, string program, string args)
-        {
-            const int CreateUnder = 0x80, HasAttributes = 0x80000, ParentProcess = 0x20000;
-            int pid;
-            GetWindowThreadProcessId(window, out pid);
-            IntPtr parent = OpenProcess(CreateUnder, false, pid), size = IntPtr.Zero;
-            if (parent == IntPtr.Zero) return false;
-            InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size); // only asks for the size
-            IntPtr list = Marshal.AllocHGlobal(size);
-            bool ready = InitializeProcThreadAttributeList(list, 1, 0, ref size), done = false;
-            if (ready && UpdateProcThreadAttribute(list, 0, (IntPtr)ParentProcess, ref parent, (IntPtr)IntPtr.Size, IntPtr.Zero, IntPtr.Zero))
-            {
-                var info = new StartInfoWithParent { Attributes = list };
-                info.Info.Size = Marshal.SizeOf(info);
-                Started s;
-                done = CreateProcess(program, new StringBuilder("\"" + program + "\" " + args), IntPtr.Zero, IntPtr.Zero, false, HasAttributes, IntPtr.Zero, null, ref info, out s);
-                if (done) { CloseHandle(s.Process); CloseHandle(s.Thread); }
-            }
-            if (ready) DeleteProcThreadAttributeList(list);
-            Marshal.FreeHGlobal(list);
-            CloseHandle(parent);
-            return done;
         }
 
         public static Rect Screen { get { return Rect.At(0, 0, GetSystemMetrics(0), GetSystemMetrics(1)); } }
