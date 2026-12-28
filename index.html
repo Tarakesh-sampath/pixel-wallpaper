@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelDesk: living pixel-art wallpapers for Windows</title>
+<meta name="description" content="Twelve hand-coded pixel-art scenes that move across all your screens, and hold still when your PC is busy. With a small bar for music, clock, battery and to-dos. Free, for Windows 11.">
+<meta property="og:title" content="PixelDesk: living pixel-art wallpapers for Windows">
+<meta property="og:description" content="Twelve scenes that move across all your screens, and hold still when your PC is busy. Free.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tarakesh-sampath.github.io/pixel-wallpaper/">
+<meta property="og:image" content="https://tarakesh-sampath.github.io/pixel-wallpaper/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="tea-hills">
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="#">PixelDesk</a>
+  <div class="handle">
+    <button id="dots" aria-expanded="false" aria-controls="bar" aria-label="Open the PixelDesk bar"><img src="img/dots.png" alt="" width="68" height="24"></button>
+    <div id="bar" hidden>
+      <button id="close" aria-label="Close the bar"></button>
+      <img id="barpic" src="img/bar.png" alt="The PixelDesk bar: a song with previous, pause and next, the time, the date, the battery and a to-do count" width="886" height="48">
+    </div>
+  </div>
+  <nav aria-label="Main"><a href="#everyday">How it behaves</a><a href="#undo">Safety</a><a class="get" href="#get">Get it free</a></nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="pitch">
+    <h1>Pixel art that knows when to hold still</h1>
+    <p>PixelDesk turns your Windows desktop into a living pixel-art scene. It moves while your desktop is in view, and stops when a game or heavy work needs your PC.</p>
+    <p class="cta"><a class="button" href="#get">Get PixelDesk free</a> <a class="plain" href="https://github.com/Tarakesh-sampath/pixel-wallpaper">See the code on GitHub</a></p>
+  </div>
+  <div class="view"><video id="film" muted loop playsinline autoplay preload="auto" poster="img/tea-hills.png" src="film/tea-hills.mp4" aria-label="The chosen scene, recorded from the app"></video><button id="start" class="button" hidden>Play the scene</button></div>
+</section>
+
+<section class="picker" aria-labelledby="pick">
+  <div class="line"><h2 id="pick">Pick a scene. This page changes with it.</h2>
+  <button id="motion" class="plain" aria-pressed="false">Pause the scene</button></div>
+  <div class="strip" id="strip"></div>
+  <p id="about" aria-live="polite"></p>
+</section>
+
+<section class="everyday" id="everyday">
+  <h2>One picture across all your screens</h2>
+  <p class="lead">Whatever leaves one screen arrives on the next. Open something here, and see what PixelDesk does.</p>
+  <div class="states" role="group" aria-label="What is open on the desktop">
+    <button data-state="empty" aria-pressed="true">Nothing open</button><button data-state="work">A window</button><button data-state="max">A maximised window</button><button data-state="game">A game</button>
+  </div>
+  <div class="desk" id="desk" data-state="empty">
+    <figure class="screen"><canvas id="left" width="960" height="540" role="img" aria-label="Left screen"></canvas><figcaption id="leftsays"></figcaption></figure>
+    <figure class="screen"><canvas id="right" width="960" height="540" role="img" aria-label="Right screen"></canvas>
+      <img class="minibar" src="img/bar.png" alt=""><div class="win"><i></i><b></b><b></b><b></b><b></b></div><div class="game">Your game</div>
+      <figcaption id="rightsays"></figcaption></figure>
+  </div>
+  <p id="says" class="says" aria-live="polite"></p>
+</section>
+
+<section class="bar-part">
+  <div class="words">
+    <h2>A small bar, only when you want it</h2>
+    <p>On an empty desktop it opens at the top. When you start working it tucks away to three dots.</p>
+    <dl>
+      <dt>Music</dt><dd>The song from Spotify, your browser or another player, with previous, pause and next.</dd>
+      <dt>Clock and battery</dt><dd>The time, the date, and how much charge is left.</dd>
+      <dt>To-dos</dt><dd>Up to ten short notes. Click the tick, type, press Enter.</dd>
+    </dl>
+  </div>
+  <div class="stage" id="stage"><img class="shot" src="img/bar-list.png" alt="The bar with its to-do list open: Water the plants is ticked off, Finish the monthly report is not, and Call home is being typed" loading="lazy"></div>
+</section>
+
+<section class="menu-part">
+  <img class="shot" src="img/menu.png" alt="The right-click menu: twelve scenes, then pause, hide the taskbar automatically, pixel-art desktop icons, scene on the lock screen, scene while Windows starts, start with Windows, and exit" loading="lazy">
+  <div class="words">
+    <h2>Right-click the bar. That is the whole settings page.</h2>
+    <p>Change the scene, pause it, or put it on your lock screen. Give your desktop shortcuts pixel-art icons. Let the Windows taskbar slide out of the way.</p>
+    <p>Choose any row again to switch it back.</p>
+  </div>
+</section>
+
+<section class="light">
+  <h2>Small enough to forget about</h2>
+  <ul>
+    <li><strong>About 1%</strong> of the processor while two Full HD screens are moving</li>
+    <li><strong>19 MB</strong> of memory</li>
+    <li><strong>170 KB</strong> for the whole program</li>
+  </ul>
+  <p class="note">Measured on one Windows 11 gaming laptop. Yours will differ a little.</p>
+</section>
+
+<section class="undo" id="undo">
+  <h2>Everything it changes, you can put back</h2>
+  <p class="lead">PixelDesk makes no internet requests of its own, needs no account, and has no installer. These are the only things it changes, and only when you ask:</p>
+  <div class="table"><table>
+    <thead><tr><th scope="col">If you switch on</th><th scope="col">It changes</th><th scope="col">To undo</th></tr></thead>
+    <tbody>
+      <tr><td>Pixel-art desktop icons</td><td>The icons of your desktop shortcuts</td><td>Same menu row. Your old shortcuts are copied first</td></tr>
+      <tr><td>Scene on the lock screen</td><td>Your lock screen picture</td><td>Same menu row. Your old picture is copied first</td></tr>
+      <tr><td>Scene while Windows starts</td><td>Your Windows wallpaper</td><td>Same menu row. Your old picture is copied first</td></tr>
+      <tr><td>Automatically hide the taskbar</td><td>Windows' own taskbar setting</td><td>Same menu row, or Windows Settings</td></tr>
+      <tr><td>Start with Windows</td><td>Your list of startup apps</td><td>Same menu row, or Task Manager</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="get-part" id="get">
+  <h2>Get PixelDesk</h2>
+  <p class="lead">Free. For 64-bit Windows 11. It should also run on Windows 10, but that is not tested yet.</p>
+  <ol>
+    <li><h3>Download it</h3><p>Unzip it into a folder that you will keep.</p><p><a class="button" href="https://github.com/Tarakesh-sampath/pixel-wallpaper/archive/refs/heads/main.zip">Download the ZIP</a></p></li>
+    <li><h3>Build it</h3><p>Open PowerShell in that folder and run this line. It uses the compiler that comes with Windows, so there is nothing else to install.</p><div class="code"><code>powershell -ExecutionPolicy Bypass -File build.ps1</code><button data-copy>Copy</button></div></li>
+    <li><h3>Start it</h3><p>Open PixelDesk.exe, or run this line. Then go to your desktop.</p><div class="code"><code>.\PixelDesk.exe</code><button data-copy>Copy</button></div></li>
+  </ol>
+</section>
+
+<section class="faq">
+  <h2>Questions</h2>
+  <details><summary>Will it slow down my games?</summary><p>It is made not to. The scene stops when other programs use more than 20% of the processor or graphics card, and the bar switches off while something is fullscreen.</p></details>
+  <details><summary>What about battery life?</summary><p>The scene stops when battery saver is on, when the PC is locked, and when the screen is off. You can also pause it from the menu.</p></details>
+  <details><summary>Why is the scene not moving?</summary><p>It waits for ten quiet seconds before it starts. A screen that is more than 90% covered by windows stands still too.</p></details>
+  <details><summary>Does it work with more than two screens?</summary><p>It is made for any number of screens side by side, and tested with two. Screens stacked on top of each other work, but the picture will not line up yet.</p></details>
+  <details><summary>How do I remove it?</summary><p>Switch off the menu rows you turned on, choose Exit, and delete the folder. Switching the rows off first puts your own pictures and icons back.</p></details>
+  <details><summary>Why do I have to build it?</summary><p>There is no ready-made download yet. Building takes a few seconds, and you can read all of the code first.</p></details>
+</section>
+</main>
+
+<footer><p>PixelDesk is made by <a href="https://github.com/Tarakesh-sampath">Tarakesh-sampath</a>. Every scene on this page is recorded from the app.</p><p><a href="https://github.com/Tarakesh-sampath/pixel-wallpaper">Code</a> <a href="https://github.com/Tarakesh-sampath/pixel-wallpaper/issues">Report a problem</a></p></footer>
+<script src="app.js"></script>
+</body>
+</html>
