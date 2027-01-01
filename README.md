@@ -113,3 +113,7 @@ While open, the bar redraws when the song or battery changes, when you click it,
 | The other files | One scene each |
 
 `PixelDesk.exe --render DIR` saves pictures of every scene and of the bar. `PixelDesk.exe --log FILE` records each start, freeze and wait. `PixelDesk.exe --sign-in` is for a scheduled task that opens it at sign-in, earlier than Windows opens its startup apps: it waits for the desktop, and does nothing if "Start with Windows" is off.
+
+## License
+
+The code and the thirteen scenes are under the [MIT License](LICENSE).
