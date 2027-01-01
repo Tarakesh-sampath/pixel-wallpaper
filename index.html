@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PixelDesk: living pixel-art wallpapers for Windows</title>
-<meta name="description" content="Twelve hand-coded pixel-art scenes that move across all your screens, and hold still when your PC is busy. With a small bar for music, clock, battery and to-dos. Free, for Windows 11.">
+<meta name="description" content="Thirteen hand-coded pixel-art scenes that move across all your screens, and hold still when your PC is busy. With a small bar for music, clock, battery and to-dos. Free, for Windows 11.">
 <meta property="og:title" content="PixelDesk: living pixel-art wallpapers for Windows">
-<meta property="og:description" content="Twelve scenes that move across all your screens, and hold still when your PC is busy. Free.">
+<meta property="og:description" content="Thirteen scenes that move across all your screens, and hold still when your PC is busy. Free.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tarakesh-sampath.github.io/pixel-wallpaper/">
 <meta property="og:image" content="https://tarakesh-sampath.github.io/pixel-wallpaper/img/share.png">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body data-scene="tea-hills">
 <a class="skip" href="#main">Skip to content</a>
@@ -51,7 +51,7 @@
 
 <section class="everyday" id="everyday">
   <h2>One picture across all your screens</h2>
-  <p class="lead">Whatever leaves one screen arrives on the next. Open something here, and see what PixelDesk does.</p>
+  <p class="lead">Each scene is one large picture, three screens wide and two high. Every screen shows the part where it stands, so whatever leaves one screen arrives on the next. Open something here, and see what PixelDesk does.</p>
   <div class="states" role="group" aria-label="What is open on the desktop">
     <button data-state="empty" aria-pressed="true">Nothing open</button><button data-state="work">A window</button><button data-state="max">A maximised window</button><button data-state="game">A game</button>
   </div>
@@ -78,7 +78,7 @@
 </section>
 
 <section class="menu-part">
-  <img class="shot" src="img/menu.png" alt="The right-click menu: twelve scenes, then pause, hide the taskbar automatically, pixel-art desktop icons, scene on the lock screen, scene while Windows starts, start with Windows, and exit" loading="lazy">
+  <img class="shot" src="img/menu.png" alt="The right-click menu: thirteen scenes, then pause, hide the taskbar automatically, pixel-art desktop icons, scene on the lock screen, scene while Windows starts, start with Windows, and exit" loading="lazy">
   <div class="words">
     <h2>Right-click the bar. That is the whole settings page.</h2>
     <p>Change the scene, pause it, or put it on your lock screen. Give your desktop shortcuts pixel-art icons. Let the Windows taskbar slide out of the way.</p>
@@ -90,8 +90,8 @@
   <h2>Small enough to forget about</h2>
   <ul>
     <li><strong>About 1%</strong> of the processor while two Full HD screens are moving</li>
-    <li><strong>19 MB</strong> of memory</li>
-    <li><strong>170 KB</strong> for the whole program</li>
+    <li><strong>About 15 MB</strong> of memory in use while it holds still</li>
+    <li><strong>212 KB</strong> for the whole program</li>
   </ul>
   <p class="note">Measured on one Windows 11 gaming laptop. Yours will differ a little.</p>
 </section>
@@ -115,7 +115,7 @@
   <h2>Get PixelDesk</h2>
   <p class="lead">Free. For 64-bit Windows 11. It should also run on Windows 10, but that is not tested yet.</p>
   <ol>
-    <li><h3>Download it</h3><p>One small ZIP file, less than 100 KB.</p><p><a class="button" href="https://github.com/Tarakesh-sampath/pixel-wallpaper/releases/latest/download/PixelDesk.zip">Download PixelDesk</a></p></li>
+    <li><h3>Download it</h3><p>One small ZIP file, about 100 KB.</p><p><a class="button" href="https://github.com/Tarakesh-sampath/pixel-wallpaper/releases/latest/download/PixelDesk.zip">Download PixelDesk</a></p></li>
     <li><h3>Unzip it</h3><p>Put the PixelDesk folder somewhere you will keep it. Your scene and to-dos are saved there too.</p></li>
     <li><h3>Open PixelDesk.exe</h3><p>Then go to your desktop. After ten quiet seconds, the scene starts to move.</p></li>
   </ol>
@@ -127,13 +127,13 @@
   <details><summary>Will it slow down my games?</summary><p>It is made not to. The scene stops when other programs use more than 20% of the processor or graphics card, and the bar switches off while something is fullscreen.</p></details>
   <details><summary>What about battery life?</summary><p>The scene stops when battery saver is on, when the PC is locked, and when the screen is off. You can also pause it from the menu.</p></details>
   <details><summary>Why is the scene not moving?</summary><p>It waits for ten quiet seconds before it starts. A screen that is more than 90% covered by windows stands still too.</p></details>
-  <details><summary>Does it work with more than two screens?</summary><p>It is made for any number of screens side by side, and tested with two. Screens stacked on top of each other work, but the picture will not line up yet.</p></details>
+  <details><summary>Does it work with more than two screens?</summary><p>Yes, for up to six: three side by side, in one or two rows. With more than that, some parts of the picture show twice. It has been used on two real screens; the other arrangements were tested without real screens.</p></details>
   <details><summary>How do I remove it?</summary><p>Switch off the menu rows you turned on, choose Exit, and delete the folder. Switching the rows off first puts your own pictures and icons back.</p></details>
   <details id="build"><summary>Can I build it myself?</summary><p>Yes. Download <a href="https://github.com/Tarakesh-sampath/pixel-wallpaper/archive/refs/heads/main.zip">the code</a>, open PowerShell in its folder and run the line below. It uses the compiler that comes with Windows, so there is nothing else to install.</p><div class="code"><code>powershell -ExecutionPolicy Bypass -File build.ps1</code><button data-copy>Copy</button></div></details>
 </section>
 </main>
 
 <footer><p>PixelDesk is made by <a href="https://github.com/Tarakesh-sampath">Tarakesh-sampath</a>. Every scene on this page is recorded from the app.</p><p><a href="https://github.com/Tarakesh-sampath/pixel-wallpaper">Code</a> <a href="https://github.com/Tarakesh-sampath/pixel-wallpaper/issues">Report a problem</a></p></footer>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

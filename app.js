@@ -7,10 +7,11 @@ const scenes = {
   'palm-backwaters': ['Palm backwaters', 'A clear afternoon on the backwaters. A thatched houseboat drifts past.'],
   'desert-camp': ['Desert camp', 'A campfire under the Milky Way, while a camel caravan follows the ridge.'],
   'snowy-hut': ['Snowy hut', 'Blue hour in the mountains, with falling snow, chimney smoke and a passing fox.'],
-  'coral-reef': ['Coral reef', 'Light rays, fish and swaying weed. A turtle glides by.'],
-  'space-station': ['Space station', 'A slowly turning planet, seen from the control desk.'],
+  'coral-reef': ['Coral reef', 'Light rays, fish and swaying weed. A whale glides by.'],
+  'space-station': ['Space station', 'A slowly turning planet, with an astronaut watching at the rail.'],
   'night-train': ['Night train', 'Inside a sleeper train, while village lights slide past the window.'],
-  'developer-desk': ['Developer desk', 'Code scrolls, tea steams, and the cat sleeps next to the keyboard.']
+  'developer-desk': ['Developer desk', 'Code scrolls, tea steams, and the cat sleeps next to the keyboard.'],
+  'maple-hill': ['Maple hill', 'A swordsman on a hill at sunset. Maple leaves fall, and now and then the wind rises.']
 };
 const $ = id => document.getElementById(id);
 const film = $('film'), strip = $('strip'), desk = $('desk'), motion = $('motion');
@@ -82,5 +83,6 @@ for (const b of document.querySelectorAll('[data-copy]')) b.onclick = async () =
   setTimeout(() => b.textContent = 'Copy', 1600);
 };
 document.querySelector('a[href="#build"]').onclick = () => { $('build').open = true; };
+
 state('empty');
 choose('tea-hills');
