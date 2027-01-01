@@ -51,6 +51,14 @@ namespace PixelDesk
             refresh.Clicked += delegate { Native.GetCursorPos(out spot); LookAtWindows(); };
             refresh.Refreshed += delegate { Wake("desktop refreshed"); };
             Check();
+            HandBack();
+        }
+
+        /// <summary>Starting, and making a new picture, need far more memory than showing it does. Windows brings back what is used again.</summary>
+        static void HandBack()
+        {
+            GC.Collect();
+            Native.K32EmptyWorkingSet((IntPtr)(-1));
         }
 
         bool Asleep { get { return signals.Locked || signals.ScreenOff; } }
@@ -87,7 +95,7 @@ namespace PixelDesk
             {
                 if ((s is PictureScene || s is HeroRoulette) && !pictures) { rows.Add(new MenuRow()); pictures = true; }
                 Scene chosen = s;
-                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { chosen.Picked(); Choose(chosen); StillPicture.SceneChanged(); } });
+                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { chosen.Picked(); Choose(chosen); StillPicture.SceneChanged(); HandBack(); } });
             }
             rows.Add(new MenuRow());
             rows.Add(new MenuRow { Text = "Pause (still picture)", Checked = still, Click = delegate { still = !still; Wake("pause clicked"); } });
@@ -159,6 +167,7 @@ namespace PixelDesk
                 windows[i].Covered = covered > MaxCovered;
                 least = Math.Min(least, covered);
             }
+            if (least <= MaxCovered && player.Watch(i => !windows[i].Covered)) player.Step(t); // with every screen covered nothing moves anyway
             return least;
         }
 

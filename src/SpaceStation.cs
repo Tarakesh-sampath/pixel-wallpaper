@@ -40,6 +40,8 @@ namespace PixelDesk
             Frame(c);
         }
 
+        public override void Left() { day = night = shown = null; cloud = null; planet = null; }
+
         void MakeMaps()
         {
             day = new int[MapW * MapH]; night = new int[MapW * MapH]; cloud = new float[MapW * MapH];
