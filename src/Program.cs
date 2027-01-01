@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -10,11 +11,21 @@ namespace PixelDesk
 {
     static class Program
     {
-        static readonly Scene[] scenes =
+        static readonly Scene[] scenes = WithPictures(new Scene[]
         {
             new TeaHills(), new NightHarbour(), new CityRooftop(), new MonsoonStreet(), new TempleTank(), new Backwaters(),
-            new DesertCamp(), new SnowHut(), new Reef(), new SpaceStation(), new NightTrain(), new DeveloperDesk()
-        };
+            new DesertCamp(), new SnowHut(), new Reef(), new SpaceStation(), new NightTrain(), new DeveloperDesk(), new MapleHill()
+        });
+
+        /// <summary>Our scenes first, then the user's own pictures.</summary>
+        static Scene[] WithPictures(Scene[] ours)
+        {
+            var all = new List<Scene>(ours);
+            List<PictureScene> pictures = PictureScene.All();
+            if (pictures.Count > 1) all.Add(new HeroRoulette(pictures));
+            all.AddRange(pictures);
+            return all.ToArray();
+        }
 
         /// <summary>No arguments: run. "--render DIR": save scene pictures. "--log FILE": also record state changes. "--sign-in": wait for the desktop first.</summary>
         [STAThread]
@@ -64,29 +75,46 @@ namespace PixelDesk
             Directory.CreateDirectory(dir);
             RenderBar(dir);
             foreach (Scene s in scenes)
-                for (int screens = 1; screens <= (s.Spans ? 2 : 1); screens++) RenderScene(dir, s, screens);
+            {
+                if (s.Large) RenderScene(dir, s, Rows(3, 2));
+                else foreach (int screens in new[] { 1, 2 }) RenderScene(dir, s, Rows(screens, 1));
+            }
         }
 
-        static void RenderScene(string dir, Scene s, int screens)
+        /// <summary>Where screens of this arrangement look at a large scene; the first one is the main screen.</summary>
+        static Cell[] Rows(int across, int high)
         {
-            string name = s.Name.Replace(" ", "-").ToLowerInvariant() + (screens > 1 ? "-wide" : "");
+            var screens = new List<Rect>();
+            for (int y = 0; y < high; y++) for (int x = 0; x < across; x++) screens.Add(Rect.At(x * 1920, -y * 1080, 1920, 1080));
+            return Layout.Of(screens, 0);
+        }
+
+        static void RenderScene(string dir, Scene s, Cell[] places)
+        {
+            string name = s.Name.Replace(" ", "-").ToLowerInvariant() + (!s.Large && places.Length > 1 ? "-wide" : "");
             var player = new ScenePlayer();
-            player.Load(s, screens);
+            player.Load(s, places);
+            int height = player.Pixels.Length / player.Width;
             foreach (int t in new[] { 0, 250, 700 })
             {
                 player.Step(t);
-                using (var small = new Bitmap(player.Width, Canvas.H, PixelFormat.Format32bppRgb))
+                using (var small = new Bitmap(player.Width, height, PixelFormat.Format32bppRgb))
                 {
-                    var data = small.LockBits(new Rectangle(0, 0, player.Width, Canvas.H), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
-                    for (int y = 0; y < Canvas.H; y++)
+                    var data = small.LockBits(new Rectangle(0, 0, player.Width, height), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
+                    for (int y = 0; y < height; y++)
                         Marshal.Copy((int[])(object)player.Pixels, y * player.Width, IntPtr.Add(data.Scan0, y * data.Stride), player.Width);
                     small.UnlockBits(data);
                     small.Save(Path.Combine(dir, name + "-" + t + ".png"), ImageFormat.Png);
                 }
             }
-            var clock = Stopwatch.StartNew();
-            for (int t = 0; t < 200; t++) player.Step(t);
-            File.AppendAllText(Path.Combine(dir, "timing.txt"), name + ": " + (clock.Elapsed.TotalMilliseconds / 200).ToString("0.00") + " ms per frame\r\n");
+            foreach (Cell[] few in s.Large ? new[] { Rows(1, 1), Rows(2, 1), Rows(3, 1), Rows(2, 2), Rows(3, 2) } : new[] { places })
+            {
+                player.Load(s, few);
+                for (int t = 0; t < 20; t++) player.Step(t);
+                var clock = Stopwatch.StartNew();
+                for (int t = 20; t < 120; t++) player.Step(t);
+                File.AppendAllText(Path.Combine(dir, "timing.txt"), name + ", " + few.Length + " screens: " + (clock.Elapsed.TotalMilliseconds / 100).ToString("0.0") + " ms per frame\r\n");
+            }
         }
     }
 }

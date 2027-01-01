@@ -1,20 +1,21 @@
 # Pixel Wallpaper
 
-Twelve original pixel-art wallpapers for Windows, and one small bar at the top for music, clock, battery and to-dos.
+Thirteen original pixel-art wallpapers for Windows, and one small bar at the top for music, clock, battery and to-dos.
 
 The wallpaper moves only when you can see the desktop and the PC is quiet. When you work or play, it becomes a still picture and gets out of the way.
 
 **[See it move on the website](https://tarakesh-sampath.github.io/pixel-wallpaper/)**
 
-![The twelve scenes](preview/all-12.png)
+![The thirteen scenes](preview/all-13.png)
 
 ## What you get
 
-- **12 scenes:** tea hills, night harbour, city rooftop, monsoon street, temple tank, palm backwaters, desert camp, snowy hut, coral reef, space station, night train and developer desk.
+- **13 scenes:** tea hills, night harbour, city rooftop, monsoon street, temple tank, palm backwaters, desert camp, snowy hut, coral reef, space station, night train, developer desk and maple hill.
+- **1 to 6 screens:** each scene is one large picture, 3 screens wide and 2 high, and every screen shows the part where it stands.
 - **A desktop bar:** the song playing in Spotify, a browser or another player, with previous, play and next buttons; clock and date; battery; and a to-do list.
 - **The Windows taskbar can slide away:** one click in the menu switches Windows' own auto-hide on or off.
 - **Pixel-art desktop icons:** gives the shortcuts on your desktop pixel-art icons. Copies of the old shortcuts are kept in `icons\originals`.
-- **Light use:** about 21 MB of memory reserved, and about 2 MB of RAM in use while frozen. Measured on one Windows 11 laptop.
+- **Light use:** about 45 MB of memory reserved, and about 2 MB of RAM in use while frozen. Measured on one Windows 11 laptop.
 - **Nothing to install:** it builds with the C# compiler that comes with Windows. It makes no internet requests by itself, and changes your Windows wallpaper only if you switch on "Scene while Windows starts".
 
 ![The bar, and the bar with its to-do list open](preview/bar.png)
@@ -59,7 +60,20 @@ Your scene is saved in `scene.txt` and your to-dos in `todo.txt`, beside the pro
 | While frozen | Each check doubles the wait before the next: 1, 2, 4, 8, 16, 32, then 60 seconds |
 | Locked or screen off | No checks until Windows reports a change |
 
-With more than one screen, the scene shows on all of them, and only a screen that is more than 90% covered stands still. Every scene is then one wide picture: trains, boats and planes cross from one screen to the next.
+With more than one screen, the scene shows on all of them, and only a screen that is more than 90% covered stands still.
+
+## Which part each screen shows
+
+Trains, boats and planes cross from one screen to the next, because all screens look at the same large picture. PixelDesk reads how your screens stand, and draws only the parts that they show.
+
+| Your screens | What they show |
+|---|---|
+| One | The middle of the lower row |
+| Two side by side | The middle on the main screen, and the left or right part on the other |
+| Three in a row | The whole lower row |
+| A second row on top, also with a gap | The upper row above those screens |
+
+More than 3 screens in a row, or more than 2 rows, show some parts twice. It has been used on two screens; the other arrangements were tested without real screens.
 
 ## When the bar shows
 
@@ -93,7 +107,9 @@ While open, the bar redraws when the song or battery changes, when you click it,
 | `WindowWatch.cs` | Tells the bar when other windows open, close or change size |
 | `MediaLink.cs`, `TodoList.cs` | Song and buttons through Windows; the to-do file |
 | `Window.cs`, `TrayIcon.cs`, `Native.cs` | Plain Windows windows, timers, tray icon and system calls. Windows Forms did the same but cost about 12 MB |
-| `Canvas.cs`, `Scene.cs`, `Kit.cs` | Drawing tools, 480 x 270 pixels, and pieces that scenes share |
+| `Canvas.cs`, `Scene.cs`, `Kit.cs` | Drawing tools, 480 x 270 pixels for each screen, and pieces that scenes share |
+| `Layout.cs` | Which part of the large picture each screen shows |
+| `PictureScene.cs`, `HeroRoulette.cs` | Your own pictures from a folder `pictures`, if there is one, and a menu choice that picks one by chance |
 | The other files | One scene each |
 
 `PixelDesk.exe --render DIR` saves pictures of every scene and of the bar. `PixelDesk.exe --log FILE` records each start, freeze and wait. `PixelDesk.exe --sign-in` is for a scheduled task that opens it at sign-in, earlier than Windows opens its startup apps: it waits for the desktop, and does nothing if "Start with Windows" is off.

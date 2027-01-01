@@ -20,8 +20,8 @@ namespace PixelDesk
 
         public static void Sky(Canvas c, int[] ramp, double horizon, double curve)
         {
-            for (int y = 0; y < Canvas.H; y++)
-                for (int x = 0; x < c.Width; x++) c.Set(x, y, Canvas.Tone(ramp, Math.Pow(y / horizon, curve), x, y));
+            for (int y = 0; y < c.Height; y++)
+                for (int x = c.From; x < c.To; x++) c.Set(x, y, Canvas.Tone(ramp, Math.Pow(y / horizon, curve), x, y));
         }
 
         public static void Stars(Canvas c, int count, int seed, int depth, int t, double bright)
@@ -36,7 +36,7 @@ namespace PixelDesk
         /// <summary>A mountain range that fades into haze towards its foot.</summary>
         public static void Range(Canvas c, int seed, int baseY, double size, double height, int bottom, int rock, int haze)
         {
-            for (int x = 0; x < c.Width; x++)
+            for (int x = c.From; x < c.To; x++)
             {
                 int top = (int)(baseY - Canvas.Rough(x / size + seed * 7.3, seed) * height);
                 for (int y = top; y < bottom; y++)
@@ -65,11 +65,12 @@ namespace PixelDesk
         {
             for (int y = top; y < Canvas.H; y++)
             {
+                if (!c.SeesRow(y)) continue;
                 double down = y - top, near = down / (Canvas.H - top), v = down * 0.62 - down * down * 0.0015;
                 int from = Math.Max(0, top - 1 - (int)(down * squash));
                 double row = Math.Sin(y * 0.8 - t * 0.08) * (0.6 + near * 3) * waves;
                 var waveRow = new NoiseRow(v - t * 0.04);
-                for (int x = 0; x < c.Width; x++)
+                for (int x = c.From; x < c.To; x++)
                 {
                     if (!c.Shows(x, y)) continue;
                     double wave = waveRow.At(x * 0.05 + t * 0.011);
@@ -77,7 +78,7 @@ namespace PixelDesk
                     int rgb = Canvas.Mix(still.Get(sx, from), deep, fadeFar + (fadeNear - fadeFar) * near);
                     if (wave > 0.72) rgb = Canvas.Mix(rgb, lit, 0.34 * waves);
                     else if (wave < 0.22) rgb = Canvas.Mix(rgb, deep, 0.4);
-                    c.Put(y * c.Width + x, rgb);
+                    c.Put((y + c.Down) * c.Width + x, rgb);
                 }
             }
         }
@@ -113,6 +114,31 @@ namespace PixelDesk
                     int k = letters.IndexOf(picture[j][i]);
                     if (k >= 0) c.Set(x + (flip ? picture[j].Length - 1 - i : i), y + j, colours[k]);
                 }
+        }
+
+        /// <summary>A crown of leaves: dark ones first, then lighter ones towards the top.</summary>
+        public static void Leaves(Canvas c, double x, double y, double wide, double high, int dark, int mid, int light, int seed, int flower)
+        {
+            int n = (int)(wide * high / 4.5);
+            for (int pass = 0; pass < (flower == 0 ? 3 : 4); pass++)
+                for (int i = 0; i < (pass == 0 ? n : pass == 3 ? n / 11 : n / 2); i++)
+                {
+                    double a = Canvas.Hash(i, seed + pass * 7) * Math.PI * 2, r = Math.Sqrt(Canvas.Hash(i, seed + 50 + pass * 7)) * (0.82 + 0.22 * Math.Sin(a * 5 + seed) + 0.12 * Math.Sin(a * 9));
+                    double px = x + Math.Cos(a) * r * wide, py = y + Math.Sin(a) * r * high - pass * high * 0.10;
+                    if (pass > 0 && Canvas.Noise(px * 0.07 + seed, py * 0.11) < (pass == 1 ? 0.36 : 0.56)) continue; // gaps make clumps
+                    int rgb = pass == 0 ? dark : pass == 1 ? mid : pass == 2 ? light : flower;
+                    c.Box((int)px - 2, (int)py, pass == 0 ? 6 : 4, 2, rgb); c.Box((int)px - 1, (int)py - 1, pass == 0 ? 4 : 2, pass == 0 ? 4 : 3, rgb);
+                }
+        }
+
+        /// <summary>A shooting star now and then, high up; it is drawn on the sky, so everything else hides it.</summary>
+        public static void ShootingStar(Canvas c, int t, int seed)
+        {
+            const int Slot = 280, Life = 26;
+            int turn = t / Slot, age = t % Slot - 30 - (int)(Canvas.Hash(turn, seed) * 180);
+            if (age < 0 || age >= Life) return;
+            double x0 = 200 + Canvas.Hash(turn, seed + 1) * (c.Width - 400), y0 = 20 + Canvas.Hash(turn, seed + 2) * 240, way = Canvas.Hash(turn, seed + 3) < 0.5 ? -1 : 1, fade = Math.Min(1, (Life - age) / 9.0);
+            for (int k = 0; k < 40 && age * 7 > k; k++) c.Blend((int)(x0 + way * (age * 7 - k)), (int)(y0 + (age * 7 - k) * 0.36), 0xF4FCFF, fade * Math.Pow(1 - k / 40.0, 1.5));
         }
 
         public static void Bird(Canvas c, double x, double y, bool up, int rgb)

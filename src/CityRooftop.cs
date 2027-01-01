@@ -9,31 +9,37 @@ namespace PixelDesk
         struct Window { public int X, Y, W, H, Off; }
 
         const byte Sky = 1, Skyline = 6, Roof = 12;
-        static readonly int[] sky = { 0x1E2A58, 0x2E3E74, 0x4A568E, 0x7470A0, 0xA886A6, 0xDCA2A0, 0xF6C29A, 0xFFDDA6 };
+        static readonly int[] sky = { 0x12163E, 0x1A1E4C, 0x2A2660, 0x3E3678, 0x50508E, 0x80609C, 0xB87AA0, 0xE49A98, 0xF6C29A, 0xFFDDA6 };
         static readonly int[] glass = { 0xFFD27A, 0xFFE6AE, 0xF7AE62, 0xBFE4E8 };
         static readonly int[] cloth = { 0xE07A6A, 0xF2E6D0, 0x5AA0A8, 0xF0B860, 0xB888C0 };
-        static readonly CloudStrip high = new CloudStrip(70, 96, 0.5, 51), low = new CloudStrip(54, 60, 0.42, 77);
+        static readonly CloudStrip high = new CloudStrip(70, 96, 0.5, 51), low = new CloudStrip(54, 60, 0.42, 77), evening = new CloudStrip(88, 66, 0.46, 15);
         readonly List<Window> windows = new List<Window>();
         readonly List<int[]> beacons = new List<int[]>();
 
         public override string Name { get { return "City rooftop"; } }
-        public override bool Spans { get { return true; } }
+        public override bool Large { get { return true; } }
 
         public override void DrawStill(Canvas c)
         {
             windows.Clear();
             beacons.Clear();
             c.Layer = Sky;
-            for (int y = 0; y < Canvas.H; y++) for (int x = 0; x < c.Width; x++) c.Set(x, y, Canvas.Tone(sky, Math.Pow(y / 172.0, 1.05), x, y));
+            c.Down = Canvas.H;
+            for (int y = -Canvas.H; y < Canvas.H; y++) for (int x = c.From; x < c.To; x++) c.Set(x, y, Canvas.Tone(sky, Math.Pow((y + Canvas.H) / 442.0, 1.9), x, y + Canvas.H));
             c.Glow(96, 168, 130, 0xFF9A60, 0.34);
             c.Layer = 2;
+            Mast(c, 1034, 176);
             Row(c, 1, 178, 11, 20, 26, 74, 0x9C84A8, 0xC49CA8, 0.12);
             c.Layer = 3;
             Row(c, 2, 196, 16, 28, 30, 92, 0x66608E, 0x8A7A9C, 0.3);
             c.Layer = Skyline;
             Row(c, 3, 232, 24, 44, 34, 84, 0x343A66, 0x4E4C78, 0.42);
+            c.Layer = Skyline + 1;
+            for (int k = 0; k < 19; k++) Kit.Leaves(c, 20 + k * 78 + Canvas.Hash(k, 61) * 30, 226, 34 + Canvas.Hash(k, 62) * 26, 11 + Canvas.Hash(k, 63) * 10, 0x1A2448, 0x25385A, 0x3A5468, 60 + k, 0); // tree tops below the wall
             c.Layer = Roof;
             Rooftop(c);
+            c.Layer = Roof + 1;
+            Kit.Leaves(c, 14, 240, 62, 34, 0x18203C, 0x28484C, 0x447058, 81, 0xF4E8E8); Kit.Leaves(c, 104, 190, 13, 32, 0x18203C, 0x28484C, 0x447058, 82, 0xF4E8E8); Kit.Leaves(c, 1424, 232, 74, 42, 0x18203C, 0x28484C, 0x447058, 83, 0xF4E8E8); Kit.Leaves(c, 1372, 258, 40, 18, 0x18203C, 0x28484C, 0x447058, 84, 0xF4E8E8); // jasmine
         }
 
         void Row(Canvas c, int depth, int foot, int minW, int maxW, int minH, int maxH, int body, int light, double lit)
@@ -81,7 +87,7 @@ namespace PixelDesk
 
         static void Rooftop(Canvas c)
         {
-            for (int x = 0; x < c.Width; x++)
+            for (int x = c.From; x < c.To; x++)
                 for (int y = 226; y < Canvas.H; y++)
                 {
                     int rgb;
@@ -91,18 +97,18 @@ namespace PixelDesk
                     c.Set(x, y, rgb);
                 }
             // stair room with a lit doorway
-            c.Box(384, 178, 74, 74, 0x4A3858); c.Box(384, 178, 4, 74, 0x8E6478); c.Box(379, 173, 84, 5, 0x33284C); c.Box(379, 173, 84, 1, 0xB07C84);
-            c.Box(424, 206, 20, 46, 0x241C38); c.Box(426, 208, 16, 44, 0xE89C58); c.Box(426, 208, 5, 44, 0xFFD084); c.Box(396, 194, 15, 13, 0x241C38); c.Box(397, 195, 13, 11, 0xFFC870); c.Box(403, 195, 1, 11, 0x241C38);
-            for (int i = 0; i < 26; i++) c.Box(426 - i / 2, 252 + i / 2, 16 + i, 1, Canvas.Mix(0x282344, 0xE89C58, 0.42 - i * 0.016)); // light on the floor
+            c.Box(96, 178, 74, 74, 0x4A3858); c.Box(96, 178, 4, 74, 0x8E6478); c.Box(91, 173, 84, 5, 0x33284C); c.Box(91, 173, 84, 1, 0xB07C84);
+            c.Box(136, 206, 20, 46, 0x241C38); c.Box(138, 208, 16, 44, 0xE89C58); c.Box(138, 208, 5, 44, 0xFFD084); c.Box(108, 194, 15, 13, 0x241C38); c.Box(109, 195, 13, 11, 0xFFC870); c.Box(115, 195, 1, 11, 0x241C38);
+            for (int i = 0; i < 26; i++) c.Box(138 - i / 2, 252 + i / 2, 16 + i, 1, Canvas.Mix(0x282344, 0xE89C58, 0.42 - i * 0.016)); // light on the floor
             // round black water tank
-            c.Box(398, 141, 40, 32, 0x1E1C34); c.Box(398, 141, 5, 32, 0x5A5272); c.Box(403, 141, 3, 32, 0x34304C); c.Box(402, 137, 32, 4, 0x2A2742); c.Box(412, 134, 12, 3, 0x1E1C34);
-            for (int y = 147; y < 172; y += 7) c.Box(398, y, 40, 1, 0x12122A);
+            c.Box(110, 141, 40, 32, 0x1E1C34); c.Box(110, 141, 5, 32, 0x5A5272); c.Box(115, 141, 3, 32, 0x34304C); c.Box(114, 137, 32, 4, 0x2A2742); c.Box(124, 134, 12, 3, 0x1E1C34);
+            for (int y = 147; y < 172; y += 7) c.Box(110, y, 40, 1, 0x12122A);
             // air conditioner, antenna, plants, chair
-            Cooler(c, 342);
-            Antenna(c, 28);
-            Pot(c, 60, 226, 0); Pot(c, 80, 226, 1); Pot(c, 312, 226, 2);
-            c.Box(232, 238, 18, 2, 0x9A6A5C); c.Box(232, 240, 2, 14, 0x5A3C48); c.Box(248, 222, 2, 32, 0x5A3C48); c.Box(246, 224, 3, 12, 0x9A6A5C);
-            c.Line(112, 168, 112, 252, 0x2C2440); c.Line(222, 168, 222, 252, 0x2C2440); // clothes posts
+            Cooler(c, 196);
+            Antenna(c, 484);
+            Pot(c, 184, 226, 1); Pot(c, 204, 226, 0); Pot(c, 440, 226, 2); Leaves2(c);
+            c.Box(398, 238, 18, 2, 0x9A6A5C); c.Box(398, 240, 2, 14, 0x5A3C48); c.Box(414, 222, 2, 32, 0x5A3C48); c.Box(412, 224, 3, 12, 0x9A6A5C);
+            c.Line(260, 168, 260, 252, 0x2C2440); c.Line(370, 168, 370, 252, 0x2C2440); // clothes posts
             for (int s = 1; s < Kit.Screens(c); s++) // the next roofs: a tank on legs, plants, and more washing
             {
                 int o = s * Canvas.W;
@@ -115,6 +121,15 @@ namespace PixelDesk
                 Cooler(c, o + 262); Antenna(c, o + 414);
                 c.Line(o + 296, 168, o + 296, 252, 0x2C2440); c.Line(o + 406, 168, o + 406, 252, 0x2C2440);
             }
+        }
+
+        static void Leaves2(Canvas c) { for (int k = 0; k < 12; k++) for (int j = 0; j < 7 + k * 5 % 13; j++) c.Box(228 + k * 2 - 4, 226 + j, 2, 1, (j + k) % 3 == 0 ? 0x5C9468 : 0x2C5850); } // ivy over the wall
+
+        /// <summary>A radio mast far away, above the houses.</summary>
+        void Mast(Canvas c, int x, int foot)
+        {
+            for (int j = 0; j < 112; j++) { int w = j > 84 ? 0 : (int)(11 * Math.Pow(1 - j / 88.0, 1.7)) + 1; c.Set(x - w, foot - j, 0x7C6C9C); c.Set(x + w, foot - j, 0x7C6C9C); if (j % 7 == 0) c.Box(x - w, foot - j, w * 2, 1, 0x7C6C9C); else if (w > 1) c.Set(x - w + j % 7 * 2 * w / 7, foot - j, 0x7C6C9C); }
+            beacons.Add(new[] { x, foot - 112, (int)c.Layer, 7 });
         }
 
         static void Cooler(Canvas c, int x)
@@ -146,21 +161,22 @@ namespace PixelDesk
 
         public override void DrawMoving(Canvas c, Canvas still, int t)
         {
-            c.Layer = Sky;
-            high.Draw(c, 14, t * 0.05, 0xB49AB8, 0x5C609A, 0.5);
+            c.Layer = Sky; c.Down = 0; Kit.ShootingStar(c, t, 91); evening.Draw(c, 24, t * 0.05, 0xA45C9C, 0x34285E, 0.62); evening.Draw(c, 120, 420 + t * 0.07, 0xD87894, 0x54386E, 0.68); evening.Draw(c, 205, 760 + t * 0.09, 0xFF9C8C, 0x7C4A84, 0.68); c.Down = Canvas.H; still.Down = Canvas.H;
+            high.Draw(c, 14, t * 0.05, 0xF0A0A0, 0x8A609C, 0.55);
             low.Draw(c, 78, t * 0.12, 0xFFC4A8, 0xA880A4, 0.62);
-            for (int i = 0; i < 34 * Kit.Screens(c); i++)
+            for (int i = 0; i < 100 * Kit.Screens(c); i++)
             {
-                int x = (int)(Canvas.Hash(i, 41) * c.Width), y = (int)(Canvas.Hash(i, 42) * 60);
-                c.Add(x, y, 0xE0E8FF, (0.3 + 0.25 * Math.Sin(t * 0.06 + i * 2.1)) * (1 - y / 64.0));
+                int x = (int)(Canvas.Hash(i, 41) * c.Width), y = (int)(Canvas.Hash(i, 42) * 330) - Canvas.H;
+                c.Add(x, y, 0xE0E8FF, (0.3 + 0.25 * Math.Sin(t * 0.06 + i * 2.1)) * Math.Min(1, 1 - y / 64.0));
             }
-            Plane(c, t);
+            Plane(c, t + 1500);
+            for (int k = 0; k < 8; k++) Kit.Bird(c, (300 + t * 0.34 + k * 12 + k % 3 * 5) % (c.Width + 300) - 60, 92 + Math.Abs(k - 4) * 4 + Math.Sin(t * 0.03 + k) * 2, (t / 4 + k) % 4 < 2, 0x2A2450);
             Lights(c, t);
             c.Layer = Roof;
-            Washing(c, 112, t);
-            StringLights(c, 222, 300, 168, 178, t);
-            StringLights(c, 300, 384, 178, 178, t);
-            c.Line(300, 178, 300, 226, 0x2C2440);
+            Washing(c, 260, t);
+            StringLights(c, 176, 260, 176, 168, t); StringLights(c, 370, 415, 168, 176, t);
+            StringLights(c, 415, 460, 176, 176, t);
+            c.Line(415, 176, 415, 226, 0x2C2440);
             for (int s = 1; s < Kit.Screens(c); s++)
             {
                 int o = s * Canvas.W;
@@ -168,9 +184,9 @@ namespace PixelDesk
                 for (int k = 0; k < 3; k++) { StringLights(c, o - 20 + k * 72, o + 52 + k * 72, k == 0 ? 176 : 180, 180, t + k * 9); if (k < 2) c.Line(o + 52 + k * 72, 180, o + 52 + k * 72, 226, 0x2C2440); }
                 Fan(c, o + 275, t);
             }
-            Cat(c, 178, 225, t);
-            c.Glow(434, 228, 30, 0xFFA850, 0.2);
-            Fan(c, 355, t);
+            Cat(c, 574, 225, t);
+            c.Glow(146, 228, 30, 0xFFA850, 0.2);
+            Fan(c, 209, t);
         }
 
         void Lights(Canvas c, int t)
@@ -195,7 +211,7 @@ namespace PixelDesk
 
         static void Plane(Canvas c, int t)
         {
-            double x = c.Width + 40 - t * 0.5 % (c.Width + 620), y = 34 + x * 0.03;
+            double x = c.Width + 40 - t * 0.5 % (c.Width + 620), y = -60 + x * 0.05;
             c.Set((int)x, (int)y, 0xE8E0F0); c.Set((int)x + 1, (int)y, 0xB8B4D0);
             if (t % 24 < 4) c.Glow(x, y, 4, 0xFF5048, 0.9);
         }
@@ -235,9 +251,9 @@ namespace PixelDesk
         static void Cat(Canvas c, int x, int foot, int t)
         {
             string[] cat = { ".#...#...", ".#####...", ".#####...", ".######..", "..######.", "..#######", "..#######", "..#######" };
-            for (int j = 0; j < cat.Length; j++) for (int i = 0; i < 9; i++) if (cat[j][i] == '#') c.Set(x + i, foot - 7 + j, i < 2 ? 0x6A4A68 : 0x1C1630);
-            if (t % 130 > 4) { c.Set(x + 2, foot - 5, 0xF6D860); c.Set(x + 4, foot - 5, 0xF6D860); }
-            for (int j = 0; j < 11; j++) c.Set(x + 9 + (int)Math.Round(Math.Sin(t * 0.06 + j * 0.3) * j * 0.24), foot + j, 0x1C1630); // tail over the wall
+            for (int j = 0; j < cat.Length; j++) for (int i = 0; i < 9; i++) if (cat[j][i] == '#') c.Set(x + i, foot - 7 + j, i < 2 || j == 1 ? 0xF4B470 : (i + j * 2) % 5 == 0 ? 0x9C5434 : 0xD8823E);
+            if (t % 130 > 4) { c.Set(x + 2, foot - 5, 0x2A1A28); c.Set(x + 4, foot - 5, 0x2A1A28); }
+            for (int j = 0; j < 11; j++) c.Set(x + 9 + (int)Math.Round(Math.Sin(t * 0.06 + j * 0.3) * j * 0.24), foot + j, j > 8 ? 0xF4B470 : 0xC07038); // tail over the wall
         }
     }
 }

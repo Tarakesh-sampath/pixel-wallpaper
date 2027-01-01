@@ -88,18 +88,18 @@ namespace PixelDesk
             File.Delete(original);
         }
 
-        /// <summary>One frame of the scene. If it runs across all screens, each screen gets its own part as desktop picture.</summary>
+        /// <summary>One frame of the scene. As desktop picture each screen gets its own part.</summary>
         void Show(Scene scene)
         {
             List<Display> screens = Native.Screens();
             var player = new ScenePlayer();
-            player.Load(scene, screens.Count);
+            player.Load(scene, Layout.Of(screens));
             player.Step(moment);
-            bool parts = scene.Spans && screens.Count > 1;
+            bool parts = screens.Count > 1;
             for (int i = 0; i < screens.Count; i++)
             {
                 if (!screens[i].Main && !(parts && this == Desktop)) continue;
-                string file = Path.Combine(folder, scene.Name + (parts ? " " + (i + 1) + " of " + screens.Count : "") + ".png"); // a name per picture, because Windows may not notice new contents in the same file
+                string file = Path.Combine(folder, scene.FileName + (scene.Large ? " " + player.PartOf(i).Row + "-" + player.PartOf(i).Column : parts ? " " + (i + 1) + " of " + screens.Count : "") + ".png"); // a name per picture, because Windows may not notice new contents in the same file
                 Save(player, i, screens[i].Screen, file);
                 if (parts && this == Desktop) DesktopPictures.Set(screens[i].Screen, file); else use(file);
             }
@@ -113,9 +113,10 @@ namespace PixelDesk
             {
                 BitmapData data = picture.LockBits(new Rectangle(0, 0, screen.Width, screen.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
                 var row = new int[screen.Width];
+                Cell part = player.PartOf(number);
                 for (int y = 0; y < screen.Height; y++)
                 {
-                    int from = (y + top) / scale * player.Width + player.PartOf(number);
+                    int from = ((y + top) / scale + part.Y) * player.Width + part.X;
                     for (int x = 0; x < row.Length; x++) row[x] = (int)player.Pixels[from + (x + left) / scale];
                     Marshal.Copy(row, 0, IntPtr.Add(data.Scan0, y * data.Stride), row.Length);
                 }

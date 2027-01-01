@@ -96,7 +96,7 @@ namespace PixelDesk
         [DllImport("kernel32.dll")] public static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
         [DllImport("kernel32.dll")] public static extern bool GetSystemPowerStatus(out PowerStatus s);
         [DllImport("gdi32.dll")] public static extern int SetStretchBltMode(IntPtr dc, int mode);
-        [DllImport("gdi32.dll")] public static extern int StretchDIBits(IntPtr dc, int dx, int dy, int dw, int dh, int sx, int sy, int sw, int sh, uint[] bits, ref BitmapInfoHeader info, uint usage, uint rop);
+        [DllImport("gdi32.dll")] public static extern int StretchDIBits(IntPtr dc, int dx, int dy, int dw, int dh, int sx, int sy, int sw, int sh, ref uint bits, ref BitmapInfoHeader info, uint usage, uint rop);
         [DllImport("gdi32.dll")] public static extern IntPtr CreateCompatibleDC(IntPtr dc);
         [DllImport("gdi32.dll")] public static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] public static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapInfoHeader info, uint usage, out IntPtr bits, IntPtr section, uint offset);

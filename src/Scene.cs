@@ -6,8 +6,12 @@ namespace PixelDesk
     abstract class Scene
     {
         public abstract string Name { get; }
-        /// <summary>True: one picture across all screens, so it must draw as wide as the canvas is. False: every screen shows the same picture.</summary>
-        public virtual bool Spans { get { return false; } }
+        /// <summary>For saved pictures: different whenever the picture is.</summary>
+        public virtual string FileName { get { return Name; } }
+        /// <summary>The user chose this scene in the menu.</summary>
+        public virtual void Picked() { }
+        /// <summary>True: one picture of 3 x 2 screens, and each screen shows the part where it stands. False: the scene draws a row with one picture for each screen.</summary>
+        public virtual bool Large { get { return false; } }
         public abstract void DrawStill(Canvas c);
         /// <param name="still">The finished still picture, for reflections. Do not change it.</param>
         public abstract void DrawMoving(Canvas frame, Canvas still, int t);
@@ -18,28 +22,39 @@ namespace PixelDesk
     {
         public uint[] Pixels { get; private set; }
         public int Width { get { return still.Width; } }
+        Cell[] cells;
+        int top, bottom, left, right; // the part that the screens show
         Scene scene;
         Canvas still, frame;
 
-        public void Load(Scene next, int screens)
+        /// <param name="places">Where each screen stands, counted from the left.</param>
+        public void Load(Scene next, Cell[] places)
         {
-            var picture = new Canvas(next.Spans ? Canvas.W * screens : Canvas.W);
+            var picture = next.Large ? new Canvas(Canvas.AllW, Canvas.AllH) : new Canvas(Canvas.W * places.Length);
+            cells = new Cell[places.Length];
+            for (int i = 0; i < cells.Length; i++) cells[i] = next.Large ? places[i] : new Cell { Column = i };
+            left = top = int.MaxValue; right = bottom = 0;
+            foreach (Cell at in cells) { left = Math.Min(left, at.X); top = Math.Min(top, at.Y); right = Math.Max(right, at.X + Canvas.W); bottom = Math.Max(bottom, at.Y + Canvas.H); }
             next.DrawStill(picture);
             still = picture;
             if (Pixels == null || Pixels.Length != picture.Px.Length) Pixels = new uint[picture.Px.Length];
+            Buffer.BlockCopy(picture.Px, 0, Pixels, 0, picture.Px.Length * 4);
             frame = new Canvas(picture, Pixels);
+            frame.See(left, top, right, bottom);
             scene = next;
         }
 
         public void Step(int t)
         {
-            Buffer.BlockCopy(still.Px, 0, frame.Px, 0, still.Px.Length * 4);
+            for (int y = top; y < bottom; y++) Buffer.BlockCopy(still.Px, (y * Width + left) * 4, Pixels, (y * Width + left) * 4, (right - left) * 4);
             frame.Layer = 255;
+            frame.Right = 0;
+            frame.Down = still.Down = scene.Large ? Canvas.H : 0; // large scenes count from the lower row
             scene.DrawMoving(frame, still, t);
         }
 
-        /// <summary>Where the part for this screen starts; screens count from the left.</summary>
-        public int PartOf(int screen) { return Width > Canvas.W ? screen * Canvas.W : 0; }
+        /// <summary>The part for this screen; screens count from the left.</summary>
+        public Cell PartOf(int screen) { return cells[screen]; }
     }
 
     /// <summary>A wide strip of clouds that wraps around, made once and slid sideways each frame.</summary>
@@ -68,7 +83,9 @@ namespace PixelDesk
         {
             int s = (int)shift % Length;
             for (int y = 0; y < height; y++)
-                for (int x = 0; x < c.Width; x++)
+            {
+                if (!c.SeesRow(top + y)) continue;
+                for (int x = c.From; x < c.To; x++)
                 {
                     float d = density[y * Length + (x + s) % Length];
                     if (d <= 0.04f) continue;
@@ -76,6 +93,7 @@ namespace PixelDesk
                     double a = Canvas.Steps(Math.Min(1, d * 2.4), 3, x, y) * strength;
                     c.Blend(x, top + y, d - above > 0.015 ? lit : shade, a);
                 }
+            }
         }
     }
 }

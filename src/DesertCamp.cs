@@ -5,47 +5,54 @@ namespace PixelDesk
     /// <summary>A desert camp at night: campfire, resting camels, blowing sand, and a sky full of stars.</summary>
     sealed class DesertCamp : Scene
     {
-        const int FireX = 262, FireY = 226;
+        const int FireX = 720, FireY = 226;
         const byte Sky = 1, Far = 3, Middle = 5, Camp = 7, Front = 10;
-        static readonly int[] sky = { 0x0A0E2A, 0x121A40, 0x1E2A58, 0x34406E, 0x5A5480, 0x8A6A84 };
+        static readonly int[] sky = { 0x060818, 0x080B22, 0x0A0E2A, 0x121A40, 0x1E2A58, 0x3A3C74, 0x5E4C88, 0x94628C };
         static readonly int[] farSand = { 0x2E2C50, 0x444066, 0x625876, 0x8C7888 };
         static readonly int[] midSand = { 0x241E3C, 0x3A2E4C, 0x5C4658, 0x8A6864, 0xB48C78 };
         static readonly int[] nearSand = { 0x181430, 0x2A203C, 0x443048, 0x6C4A50, 0x9A6E5C };
 
         public override string Name { get { return "Desert camp"; } }
-        public override bool Spans { get { return true; } }
+        public override bool Large { get { return true; } }
 
         static double FarTop(double x) { return 158 - 22 * Math.Exp(-Math.Pow((x - 120) / 70, 2)) - 30 * Math.Exp(-Math.Pow((x - 370) / 90, 2)); }
         static double MidTop(double x) { return 196 - 34 * Math.Exp(-Math.Pow((x - 30) / 110, 2)) - 22 * Math.Exp(-Math.Pow((x - 440) / 80, 2)); }
-        static double NearTop(double x) { return 240 - 12 * Math.Sin(x * 0.0075 + 0.4) + 6 * Math.Sin(x * 0.019); }
+        static double NearTop(double x) { x -= 458; return 240 - 12 * Math.Sin(x * 0.0075 + 0.4) + 6 * Math.Sin(x * 0.019); }
 
-        static double FarAt(Canvas c, double x) { return FarTop(Kit.Fold(c, x)); }
-        static double MidAt(Canvas c, double x) { return MidTop(Kit.Fold(c, x)); }
+        static double FarAt(Canvas c, double x) { return 158 - 13 * Math.Sin(x * 0.0115 + 0.6) - 8 * Math.Sin(x * 0.0197 + 2) - 10 * Math.Exp(-Math.Pow((x - 330) / 90, 2)); }
+        const int CrestX = 1196; // the great dune
+        static double Great(double x) { double d = x - CrestX; return 108 / (1 + Math.Pow(Math.Abs(d) / (d < 0 ? 175 : 130), 2.1)); }
+        static double MidAt(Canvas c, double x) { return 200 - 15 * Math.Sin(x * 0.0102 + 0.9) - 6 * Math.Sin(x * 0.023) - 20 * Math.Exp(-Math.Pow((x - 90) / 130, 2)) - Great(x); }
 
         public override void DrawStill(Canvas c)
         {
             int screens = Kit.Screens(c);
             c.Layer = Sky;
-            Kit.Sky(c, sky, 168, 1.2);
-            for (int y = 0; y < 170; y++)
-                for (int x = 0; x < c.Width; x++) // the Milky Way
+            c.Down = 0; Kit.Sky(c, sky, 430, 2.1); c.Down = Canvas.H;
+            for (int y = -Canvas.H; y < 170; y++)
+                for (int x = c.From; x < c.To; x++) // the Milky Way
                 {
-                    double off = (x * (0.42 / screens) + y - 200) / 40, band = Math.Exp(-off * off) * (Canvas.Rough(x * 0.03, y * 0.03) * 1.5 - 0.35);
-                    if (band > 0) c.Add(x, y, 0x8C88C8, Canvas.Steps(Math.Min(1, band), 5, x, y) * 0.42);
-                    if (Canvas.Hash(x, y + 900) > 0.9965 - Math.Max(0, band) * 0.02) c.Add(x, y, 0xE0E8FF, (0.25 + Canvas.Hash(y, x) * 0.6) * (1 - y / 190.0));
+                    double off = ((x - 250) * 0.36 + y - 110) * 0.94, core = Math.Exp(-off * off / 1100), wide = Math.Exp(-off * off / 5200), band = wide * (Canvas.Rough(x * 0.014, y * 0.022 + 9) * 1.5 - 0.38) + core * (Canvas.Rough(x * 0.035, y * 0.045 + 30) * 1.5 - 0.5); // the far end goes down behind the dunes
+                    band *= 1 - 0.7 * Math.Max(0, Math.Min(1, (Canvas.Rough(x * 0.022 + 40, y * 0.05) - 0.50) * 7)); // dark dust
+                    band *= Math.Min(1, (150 - y) / 90.0); // it fades in the haze
+                    if (band > 0) c.Add(x, y, band > 0.75 ? 0xC8A8E8 : 0x8878D0, Canvas.Steps(Math.Min(1, band), 6, x, y) * 0.56);
+                    if (Canvas.Hash(x, y + 900) > 0.9965 - Math.Max(0, band) * 0.02) c.Add(x, y, 0xE0E8FF, (0.25 + Canvas.Hash(y, x) * 0.6) * Math.Min(1, 1 - y / 190.0));
                 }
+            c.Layer = 2;
+            Dune(c, x => 140 - 5 * Math.Sin(x * 0.017 + 1) - 3 * Math.Sin(x * 0.041), new[] { 0x3A3462, 0x4A4274, 0x5E5084, 0x74608E }, 0.25, 7);
             c.Layer = Far;
             Dune(c, x => FarAt(c, x), farSand, 0.3, 1);
             c.Layer = Middle;
             Dune(c, x => MidAt(c, x), midSand, 0.42, 2);
+            Footprints(c);
             c.Layer = Camp;
             Dune(c, NearTop, nearSand, 0.55, 3);
-            Tent(c, 340, 236, 84, 46); Tent(c, 178, 232, 52, 30);
-            Camel(c, 66, 212, false); Camel(c, 108, 219, true);
-            for (int s = 1; s < screens; s++) // more of the camp
+            Tent(c, 798, 236, 84, 46); Tent(c, 636, 232, 52, 30);
+            Camel(c, 524, 212, false); Camel(c, 566, 219, true);
+            for (int s = 0; s < screens; s += 2) // more of the camp
             {
                 int o = s * Canvas.W;
-                Tent(c, o + 128, (int)NearTop(o + 128) - 1, 58, 34); Tent(c, o + 322, (int)NearTop(o + 322) + 3, 72, 40); Tent(c, o + 250, (int)NearTop(o + 250) - 2, 40, 23);
+                Tent(c, o + 128, (int)NearTop(o + 128) - 1, 58, 34); if (s > 0) Tent(c, o + 322, (int)NearTop(o + 322) + 3, 72, 40);
                 Camel(c, o + 30, (int)NearTop(o + 44) - 6, true); Camel(c, o + 386, (int)NearTop(o + 400) - 5, false);
             }
             for (int i = -26; i <= 26; i++) for (int j = 0; j < 5; j++) c.Set(FireX - 44 + i + j, 236 + j, Math.Abs(i) > 23 ? 0xE0B070 : (i + j + 60) % 8 < 2 ? 0xE0B070 : (i + 60) % 16 < 8 ? 0x8C3040 : 0x4A3064); // rug
@@ -56,10 +63,20 @@ namespace PixelDesk
             for (int k = 0; k < 7 * screens; k++) { int x = 8 + k * 71 + (int)(Canvas.Hash(k, 5) * 30); for (int b = -4; b <= 4; b++) c.Line(x, 270, x + b * 2, 262 - 5 * Canvas.Hash(k, b + 9), b % 2 == 0 ? 0x2C2840 : 0x584858); }
         }
 
+        /// <summary>Someone walked up the great dune: a winding line of steps to its crest.</summary>
+        static void Footprints(Canvas c)
+        {
+            for (int k = 0; k < 90; k++)
+            {
+                double u = k / 90.0, x = 842 + (CrestX - 842) * Math.Pow(u, 0.9), top = MidAt(c, x), y = top + (232 - top) * Math.Pow(1 - u, 1.5) * 0.9 + 3 + Math.Sin(u * 9) * 7 * (1 - u); int big = u < 0.5 ? 3 : 2;
+                c.Box((int)x + k % 2, (int)y + k % 2 * (u < 0.6 ? 3 : 2), big, 1, 0x241E3C); c.Box((int)x + k % 2, (int)y + k % 2 * (u < 0.6 ? 3 : 2) + 1, big, 1, 0xC49C84);
+            }
+        }
+
         /// <summary>Moonlit on the left of each crest, dark on the right, with wind ripples.</summary>
         static void Dune(Canvas c, Func<double, double> top, int[] ramp, double ripple, int seed)
         {
-            for (int x = 0; x < c.Width; x++)
+            for (int x = c.From; x < c.To; x++)
             {
                 double crest = top(x), slope = top(x + 3) - top(x - 3);
                 for (int y = (int)crest; y < Canvas.H; y++)
@@ -110,7 +127,7 @@ namespace PixelDesk
         public override void DrawMoving(Canvas c, Canvas still, int t)
         {
             c.Layer = Sky;
-            Kit.Stars(c, 90, 401, 150, t, 0.9);
+            c.Down = 0; Kit.Stars(c, 170, 401, 400, t, 1); Kit.ShootingStar(c, t, 33); c.Down = Canvas.H; still.Down = Canvas.H;
             int shot = t % 620; // a shooting star about every 30 seconds
             if (shot < 16) for (int k = 0; k < 14; k++) c.Add(120 + t / 620 * 97 % (c.Width - 220) + shot * 7 - k * 2, 24 + shot * 3 - k * 6 / 7, 0xFFFFFF, (1 - k / 14.0) * 0.9);
             if (c.Width > Canvas.W) Caravan(c, t);
@@ -119,9 +136,9 @@ namespace PixelDesk
             c.Layer = Camp;
             double flick = 0.75 + 0.25 * Canvas.Noise(t * 0.22, 3);
             for (int y = 200; y < Canvas.H; y++) // firelight on the sand and tents
-                for (int x = FireX - 100; x <= FireX + 100; x++)
+                for (int x = FireX - 150; x <= FireX + 150; x++)
                 {
-                    double d = Math.Sqrt((x - FireX) * (x - FireX) + (y - FireY - 6) * (y - FireY - 6) * 5.0) / 100;
+                    double d = Math.Sqrt((x - FireX) * (x - FireX) + (y - FireY - 6) * (y - FireY - 6) * 5.0) / 150;
                     if (d < 1) c.Add(x, y, 0xFF8038, Canvas.Steps((1 - d) * (1 - d), 6, x, y) * 0.55 * flick);
                 }
             for (int j = 0; j < 22; j++) // flames

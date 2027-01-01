@@ -7,7 +7,12 @@ namespace PixelDesk
     {
         /// <summary>The part that one screen shows.</summary>
         public const int W = 480, H = 270;
-        public readonly int Width;
+        /// <summary>A large scene: 3 screens wide and 2 high. Every arrangement of screens shows a part of it.</summary>
+        public const int AllW = W * 3, AllH = H * 2;
+        public readonly int Width, Height;
+        /// <summary>Added to every place that is drawn, for things that count from the lower row or from another screen.</summary>
+        public int Down, Right;
+        int left, top, right, bottom; // the part that some screen shows; nothing is drawn outside it
         static readonly double[] dither = MakeDither();
 
         public readonly uint[] Px;
@@ -18,10 +23,16 @@ namespace PixelDesk
         public byte Layer;
 
         /// <summary>A still picture, which remembers the layer of every pixel.</summary>
-        public Canvas(int width) { Width = width; Px = new uint[width * H]; nearest = new byte[width * H]; recordLayers = true; }
+        public Canvas(int width, int height = H) { Width = right = width; Height = bottom = height; Px = new uint[width * height]; nearest = new byte[width * height]; recordLayers = true; }
 
         /// <summary>A moving frame drawn over a still picture; it obeys the still picture's layers.</summary>
-        public Canvas(Canvas still, uint[] pixels) { Width = still.Width; Px = pixels; nearest = still.nearest; }
+        public Canvas(Canvas still, uint[] pixels) { Width = right = still.Width; Height = bottom = still.Height; Px = pixels; nearest = still.nearest; }
+
+        public void See(int x0, int y0, int x1, int y1) { left = x0; top = y0; right = x1; bottom = y1; }
+        /// <summary>The columns worth drawing.</summary>
+        public int From { get { return left - Right; } }
+        public int To { get { return right - Right; } }
+        public bool SeesRow(int y) { y += Down; return y >= top && y < bottom; }
 
         static double[] MakeDither()
         {
@@ -37,13 +48,13 @@ namespace PixelDesk
 
         public static double Dither(int x, int y) { return dither[(y & 3) * 4 + (x & 3)]; }
 
-        public bool Shows(int x, int y) { return x >= 0 && y >= 0 && x < Width && y < H && nearest[y * Width + x] <= Layer; }
+        public bool Shows(int x, int y) { y += Down; x += Right; return x >= left && y >= top && x < right && y < bottom && nearest[y * Width + x] <= Layer; }
 
-        public int Get(int x, int y) { return (int)(Px[y * Width + x] & 0xFFFFFF); }
+        public int Get(int x, int y) { y += Down; x += Right; return (int)(Px[y * Width + x] & 0xFFFFFF); }
 
         public void Set(int x, int y, int rgb)
         {
-            if (Shows(x, y)) Put(y * Width + x, rgb);
+            if (Shows(x, y)) Put((y + Down) * Width + x + Right, rgb);
         }
 
         /// <summary>Writes pixel number i without checking it. Call only after Shows said yes.</summary>
@@ -56,7 +67,7 @@ namespace PixelDesk
         public void Blend(int x, int y, int rgb, double a)
         {
             if (a <= 0 || !Shows(x, y)) return;
-            int i = y * Width + x;
+            int i = (y + Down) * Width + x + Right;
             Put(i, Mix((int)(Px[i] & 0xFFFFFF), rgb, a));
         }
 
@@ -64,11 +75,11 @@ namespace PixelDesk
         public void Add(int x, int y, int rgb, double a)
         {
             if (a <= 0 || !Shows(x, y)) return;
-            uint p = Px[y * Width + x];
+            uint p = Px[(y + Down) * Width + x + Right];
             int r = Math.Min(255, (int)((p >> 16 & 255) + (rgb >> 16 & 255) * a));
             int g = Math.Min(255, (int)((p >> 8 & 255) + (rgb >> 8 & 255) * a));
             int b = Math.Min(255, (int)((p & 255) + (rgb & 255) * a));
-            Px[y * Width + x] = 0xFF000000u | (uint)(r << 16 | g << 8 | b);
+            Px[(y + Down) * Width + x + Right] = 0xFF000000u | (uint)(r << 16 | g << 8 | b);
         }
 
         public void Box(int x, int y, int w, int h, int rgb)

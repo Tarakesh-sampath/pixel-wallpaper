@@ -68,9 +68,10 @@ namespace PixelDesk
         {
             int scale = Math.Max(Up(screen.Width, Canvas.W), Up(screen.Height, Canvas.H));
             int w = Canvas.W * scale, h = Canvas.H * scale;
+            Cell part = player.PartOf(number);
             BitmapInfoHeader info = BitmapInfoHeader.For(player.Width, Canvas.H);
             Native.SetStretchBltMode(dc, 3); // nearest pixel, so edges stay sharp
-            Native.StretchDIBits(dc, (screen.Width - w) / 2, (screen.Height - h) / 2, w, h, player.PartOf(number), 0, Canvas.W, Canvas.H, player.Pixels, ref info, 0, SrcCopy);
+            Native.StretchDIBits(dc, (screen.Width - w) / 2, (screen.Height - h) / 2, w, h, part.X, 0, Canvas.W, Canvas.H, ref player.Pixels[part.Y * player.Width], ref info, 0, SrcCopy);
         }
 
         static int Up(int a, int b) { return (a + b - 1) / b; }

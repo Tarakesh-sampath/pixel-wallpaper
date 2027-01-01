@@ -82,10 +82,12 @@ namespace PixelDesk
         List<MenuRow> MenuRows()
         {
             var rows = new List<MenuRow>();
+            bool pictures = false;
             foreach (Scene s in scenes)
             {
+                if ((s is PictureScene || s is HeroRoulette) && !pictures) { rows.Add(new MenuRow()); pictures = true; }
                 Scene chosen = s;
-                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { Choose(chosen); StillPicture.SceneChanged(); } });
+                rows.Add(new MenuRow { Text = s.Name, Checked = s == current, Click = delegate { chosen.Picked(); Choose(chosen); StillPicture.SceneChanged(); } });
             }
             rows.Add(new MenuRow());
             rows.Add(new MenuRow { Text = "Pause (still picture)", Checked = still, Click = delegate { still = !still; Wake("pause clicked"); } });
@@ -107,7 +109,7 @@ namespace PixelDesk
         void Choose(Scene scene)
         {
             current = scene;
-            player.Load(scene, screens.Count);
+            player.Load(scene, Layout.Of(screens));
             player.Step(t);
             Show(true);
             try { File.WriteAllText(settings, scene.Name); }
@@ -139,7 +141,7 @@ namespace PixelDesk
             }
             if (!same)
             {
-                player.Load(current, now.Count);
+                player.Load(current, Layout.Of(now));
                 player.Step(t);
                 StillPicture.SceneChanged();
             }

@@ -7,31 +7,34 @@ namespace PixelDesk
     {
         const int SunX = 338, SunY = 82, Track = 166;
         const byte Sky = 1, Far = 2, Bridge = 6, Train = 7, Middle = 8, Near = 10, Front = 12;
-        static readonly int[] sky = { 0x2B2350, 0x3F2C66, 0x5F3A7C, 0x8A4A86, 0xB95F84, 0xE07F78, 0xF5A671, 0xFCCB82 };
+        static readonly int[] sky = { 0x161838, 0x201D44, 0x2B2350, 0x3F2C66, 0x5F3A7C, 0x8A4A86, 0xB95F84, 0xE07F78, 0xF5A671, 0xFCCB82 };
         static readonly int[] backTea = { 0x2C3F55, 0x37545C, 0x4A6E62, 0x6B8A68, 0x9AA66F };
         static readonly int[] midTea = { 0x16293C, 0x1F3D45, 0x2C574E, 0x447556, 0x769560, 0xB8B26E };
         static readonly int[] nearTea = { 0x0C1628, 0x122536, 0x1A3A42, 0x28544A, 0x477450, 0x86985A };
-        static readonly CloudStrip clouds = new CloudStrip(66, 70, 0.52, 11);
+        static readonly CloudStrip clouds = new CloudStrip(66, 70, 0.52, 11), high = new CloudStrip(84, 76, 0.44, 23);
 
         public override string Name { get { return "Tea hills"; } }
-        public override bool Spans { get { return true; } }
+        public override bool Large { get { return true; } }
 
         static double BackTop(double x) { return 158 - 26 * Math.Exp(-Math.Pow((x - 95) / 80, 2)) - 18 * Math.Exp(-Math.Pow((x - 420) / 70, 2)) + 3 * Math.Sin(x * 0.05); }
         static double MidTop(double x) { return 214 - 58 * Math.Exp(-Math.Pow((x - 20) / 95, 2)) - 52 * Math.Exp(-Math.Pow((x - 470) / 105, 2)) - 10 * Math.Exp(-Math.Pow((x - 230) / 50, 2)); }
         static double NearTop(double x) { return 250 - 38 * Math.Exp(-Math.Pow((x - 350) / 120, 2)) - 14 * Math.Exp(-Math.Pow((x - 60) / 90, 2)); }
 
-        static double Mid(Canvas c, double x) { return MidTop(Kit.Fold(c, x)); }
-        static int HutX(int screen) { return screen == 0 ? 82 : screen * Canvas.W + 300; }
+        static double Slope(double x) { double u = Math.Max(0, Math.Min(1, (x - 905) / 535)); return u * u * (3 - 2 * u); } // the tea garden that rises on the right
+        static double Mid(Canvas c, double x) { double s = Slope(x), low = x < 480 ? MidTop(x) : Math.Min(216, MidTop(Math.Max(0, 480 - (x - 480) * 0.9)) + 26 * Math.Min(1, (x - 480) / 90)); return low * (1 - s) + 74 * s + 4 * Math.Sin(x * 0.03) * s; }
+        static double Back(Canvas c, double x) { return BackTop(Kit.Fold(c, x)) * (1 - Slope(x + 120)) + 96 * Slope(x + 120); }
+        static int HutX(int screen) { return screen == 0 ? 60 : screen == 1 ? 842 : 1196; }
 
         public override void DrawStill(Canvas c)
         {
             int screens = Kit.Screens(c);
             c.Layer = Sky;
-            for (int y = 0; y < Canvas.H; y++)
-                for (int x = 0; x < c.Width; x++)
+            c.Down = Canvas.H;
+            for (int y = -Canvas.H; y < Canvas.H; y++)
+                for (int x = c.From; x < c.To; x++)
                 {
                     double warm = Math.Exp(-Math.Pow((x - SunX) / 190.0, 2)) * 0.16;
-                    c.Set(x, y, Canvas.Tone(sky, Math.Pow(y / 134.0, 1.15) * 0.86 + warm * y / 134.0, x, y));
+                    c.Set(x, y, Canvas.Tone(sky, Math.Pow((y + Canvas.H) / 404.0, 2.1) * 0.88 + warm * Math.Max(0, y + 60) / 194.0, x, y + Canvas.H));
                 }
             c.Glow(SunX, SunY, 74, 0xFF9A50, 0.5);
             c.Disc(SunX, SunY, 13, 0xFFE7A8);
@@ -42,18 +45,20 @@ namespace PixelDesk
             Kit.Range(c, 2, 134, 64, 46, 200, 0x70487E, 0xA2688A);
             Kit.Range(c, 3, 146, 48, 34, 200, 0x493B6C, 0x79567F);
             c.Layer = 4;
-            Tea(c, x => BackTop(Kit.Fold(c, x)), 215, 0.95, 5, backTea, 1);
+            Kit.Range(c, 5, 152, 110, 30, 230, 0x3A3A66, 0x6C5480);
+            Tea(c, x => Back(c, x), 215, 0.95, 5, backTea, 1);
             Viaduct(c);
             c.Layer = Middle;
             Tea(c, x => Mid(c, x), 270, 0.72, 8, midTea, 2);
             for (int s = 0; s < screens; s++)
             {
                 Hut(c, HutX(s), (int)Mid(c, HutX(s)) + 12);
-                foreach (int x in new[] { 8, 30, 47, 446, 461 }) SilverOak(c, (int)Kit.Place(s, x), (int)MidTop(x) + 6, 30 + x % 9, 0x14243A, 0x2B4650);
+                foreach (int x in new[] { 8, 30, 47, 446, 461 }) if (s != 1 || x > 400) SilverOak(c, (int)Kit.Place(s, x), (int)Mid(c, Kit.Place(s, x)) + 6, 30 + x % 9, 0x14243A, 0x2B4650);
             }
             c.Layer = Near;
             Tea(c, x => NearTop(Kit.Fold(c, x)), 270, 0.55, 12, nearTea, 3);
             c.Layer = Front;
+            BigTree(c, 128, 262);
             for (int s = 0; s < screens; s++)
             {
                 SilverOak(c, (int)Kit.Place(s, 408), 262, 92 - s * 14, 0x0A1224, 0x1B3140);
@@ -65,7 +70,7 @@ namespace PixelDesk
         /// <summary>Rows of round tea bushes that follow the hill and get larger towards the viewer.</summary>
         static void Tea(Canvas c, Func<double, double> top, int bottom, double rows, double bush, int[] ramp, int seed)
         {
-            for (int x = 0; x < c.Width; x++)
+            for (int x = c.From; x < c.To; x++)
             {
                 double ridge = top(x), side = (top(x + 4) - top(x - 4)) * 0.045 * Math.Sign(x - SunX + 0.5);
                 for (int y = (int)ridge; y < bottom; y++)
@@ -82,10 +87,18 @@ namespace PixelDesk
             }
         }
 
+        /// <summary>One old tree with a flat crown, close to the viewer; the evening light is on its left.</summary>
+        static void BigTree(Canvas c, int x, int foot)
+        {
+            for (int j = 0; j < 150; j++) { double u = j / 150.0; int w = (int)(8 - u * 5 + (j < 10 ? (10 - j) * 0.7 : 0)), at = (int)(x + 12 * Math.Sin(u * 2.6)); c.Box(at - w, foot - j, w * 2, 1, 0x1A1528); c.Box(at - w, foot - j, 2, 1, 0x6A4450); }
+            foreach (int q in new[] { -1, 1 }) for (int j = 0; j < 46; j++) c.Box((int)(x + 11 + q * j * 1.25), foot - 104 - j, 4, 3, 0x1A1528);
+            Kit.Leaves(c, x - 46, foot - 152, 52, 19, 0x14243A, 0x24424A, 0x4E6E58, 31, 0); Kit.Leaves(c, x + 66, foot - 156, 56, 20, 0x14243A, 0x24424A, 0x4E6E58, 32, 0); Kit.Leaves(c, x + 10, foot - 176, 74, 25, 0x14243A, 0x28484C, 0x5E7C5C, 33, 0);
+        }
+
         static void Viaduct(Canvas c)
         {
             c.Layer = Bridge;
-            for (int x = 0; x < c.Width; x++)
+            for (int x = c.From; x < c.To; x++)
                 for (int y = Track; y < 226; y++)
                 {
                     int u = (x + 6) % 34 - 17; // each arch is 34 wide, with a 6-wide pier
@@ -123,15 +136,16 @@ namespace PixelDesk
         public override void DrawMoving(Canvas c, Canvas still, int t)
         {
             c.Layer = Sky;
+            c.Down = 0; Kit.ShootingStar(c, t, 71); high.Draw(c, 20, t * 0.05, 0x8A5088, 0x2C2450, 0.55); high.Draw(c, 130, 380 + t * 0.07, 0xC06C88, 0x4C3068, 0.6); high.Draw(c, 210, 700 + t * 0.08, 0xE08488, 0x6A3C78, 0.6); c.Down = Canvas.H;
             clouds.Draw(c, 18, t * 0.09, 0xF09A88, 0x9A5688, 0.62);
-            for (int i = 0; i < 40 * Kit.Screens(c); i++)
+            for (int i = 0; i < 110 * Kit.Screens(c); i++)
             {
-                int x = (int)(Canvas.Hash(i, 1) * c.Width), y = (int)(Canvas.Hash(i, 2) * 48);
-                c.Add(x, y, 0xFFE8FF, (0.35 + 0.3 * Math.Sin(t * 0.05 + i * 2.4)) * (1 - y / 52.0));
+                int x = (int)(Canvas.Hash(i, 1) * c.Width), y = (int)(Canvas.Hash(i, 2) * 318) - Canvas.H;
+                c.Add(x, y, 0xFFE8FF, (0.35 + 0.3 * Math.Sin(t * 0.05 + i * 2.4)) * Math.Min(1, 1 - y / 52.0));
             }
             Birds(c, t);
             Mist(c, t, Far, 128, 34, 0xE0A09C, 0.5, 0.05, 3);
-            RunTrain(c, t);
+            RunTrain(c, t + 620);
             Mist(c, t, Train, 176, 44, 0xB98AA6, 0.55, 0.11, 8);
             c.Layer = Middle;
             for (int s = 0; s < Kit.Screens(c); s++)
@@ -156,7 +170,7 @@ namespace PixelDesk
             {
                 double band = Math.Sin(Math.PI * (y + 0.5) / height);
                 NoiseRow wide = new NoiseRow(y * 0.075 + seed), fine = new NoiseRow(y * 0.15 + seed);
-                for (int x = 0; x < c.Width; x++)
+                for (int x = c.From; x < c.To; x++)
                 {
                     if (!c.Shows(x, top + y)) continue;
                     double n = wide.At((x + t * speed) * 0.013 + seed) * 0.7 + fine.At((x + t * speed * 1.6) * 0.036) * 0.3;
